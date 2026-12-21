@@ -1,0 +1,13 @@
+[Unit]
+Description=Offline test quote generator
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+ExecStart=/usr/bin/quote-generator --group 239.255.0.1 --port 5000
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
