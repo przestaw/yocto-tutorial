@@ -1,1 +1,21 @@
+if BR2_INIT_SYSTEMD && BR2_PACKAGE_PYTHON3 && BR2_INSTALL_LIBSTDCPP && BR2_TOOLCHAIN_GCC_AT_LEAST_10
+
+choice
+	prompt "Trading feed"
+	default BR2_TRADING_OFFLINE
+
+config BR2_TRADING_OFFLINE
+	bool "UDP with a local generator"
+
+config BR2_TRADING_HTTPS
+	bool "HTTPS collector"
+
+endchoice
+
+source "$BR2_EXTERNAL_PRZESTAW_PATH/package/trading-common/Config.in"
+source "$BR2_EXTERNAL_PRZESTAW_PATH/package/quote-screen/Config.in"
 source "$BR2_EXTERNAL_PRZESTAW_PATH/package/udp-listener/Config.in"
+source "$BR2_EXTERNAL_PRZESTAW_PATH/package/quote-generator/Config.in"
+source "$BR2_EXTERNAL_PRZESTAW_PATH/package/quote-collector/Config.in"
+
+endif

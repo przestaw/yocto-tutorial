@@ -1,0 +1,3 @@
+config BR2_PACKAGE_QUOTE_GENERATOR
+	bool
+	default y if BR2_TRADING_OFFLINE

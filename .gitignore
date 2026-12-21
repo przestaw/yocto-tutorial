@@ -5,3 +5,7 @@ layers/
 lab.pem
 /quotes.fifo
 __pycache__/
+/buildroot/
+/br-x86_64-*/
+/br-aarch64-*/
+/buildroot-external/configs/br-*_defconfig
