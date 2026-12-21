@@ -1,0 +1,1 @@
+operator -1 operator -1 * /home/operator /bin/sh - Interactive non-root user
