@@ -1,0 +1,24 @@
+#!/bin/sh
+exec /usr/bin/python3 -I - <<'PY'
+import sys
+
+# Test the installed module, not a copy from the source tree.
+sys.path.insert(0, "/usr/share/quote-screen")
+from quotes import parse
+
+cases = (
+    ("age-limit", "v1,AAA,10,11,5000\n", ("AAA", 10.0, 11.0, 5000)),
+    ("too-old", "v1,AAA,10,11,4999\n", None),
+    ("crossed", "v1,AAA,11,10,20000\n", None),
+)
+failed = False
+for name, line, expected in cases:
+    actual = parse(line, 20000)
+    if actual == expected:
+        print(f"PASS: {name}")
+    else:
+        print(f"FAIL: {name}")
+        print(f"expected {expected!r}, got {actual!r}")
+        failed = True
+sys.exit(int(failed))
+PY

@@ -1,0 +1,10 @@
+header:
+  version: 14
+
+local_conf_header:
+  screen-tests: |
+    IMAGE_CLASSES += "testimage"
+    TEST_RUNQEMUPARAMS = "slirp"
+    TEST_SUITES:pn-trading-screen-image = "ping ssh trading_screen ptest"
+    DISTRO_FEATURES:append = " ptest"
+    IMAGE_INSTALL:append:pn-trading-screen-image = " quote-screen-ptest ptest-runner"
