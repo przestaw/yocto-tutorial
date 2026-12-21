@@ -1,4 +1,5 @@
 #include <arpa/inet.h>
+#include <fcntl.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -7,12 +8,17 @@
 #include <atomic>
 #include <cctype>
 #include <cerrno>
+#include <climits>
 #include <csignal>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
+
+#include "fifo.hpp"
 
 #ifdef WITH_SYSTEMD
 #include <systemd/sd-daemon.h>
@@ -29,6 +35,7 @@ void handle_signal(int) {
 struct Config {
     std::string group = "239.255.0.1";
     std::uint16_t port = 5000;
+    std::string output;  // empty: no FIFO output
 };
 
 bool parse_args(int argc, char* argv[], Config& cfg) {
@@ -43,8 +50,10 @@ bool parse_args(int argc, char* argv[], Config& cfg) {
                 return false;
             }
             cfg.port = static_cast<std::uint16_t>(p);
+        } else if (arg == "--output" && i + 1 < argc) {
+            cfg.output = argv[++i];
         } else if (arg == "--help" || arg == "-h") {
-            std::cout << "Usage: udp-listener [--group IP] [--port PORT]\n";
+            std::cout << "Usage: udp-listener [--group IP] [--port PORT] [--output FIFO]\n";
             return false;
         } else {
             std::cerr << "Unknown argument: " << arg << '\n';
@@ -77,6 +86,7 @@ int main(int argc, char* argv[]) {
     sigemptyset(&sa.sa_mask);
     sigaction(SIGINT, &sa, nullptr);
     sigaction(SIGTERM, &sa, nullptr);
+    ::signal(SIGPIPE, SIG_IGN);
 
     int fd = ::socket(AF_INET, SOCK_DGRAM, 0);
     if (fd < 0) {
@@ -121,12 +131,17 @@ int main(int argc, char* argv[]) {
     sd_notify(0, "READY=1");
 #endif
 
+    std::optional<FifoSink> sink;
+    if (!cfg.output.empty()) {
+        sink.emplace(FifoSink{cfg.output});
+    }
+
     std::array<char, 2048> buf{};
     while (g_running.load()) {
         sockaddr_in sender{};
         socklen_t sender_len = sizeof(sender);
         ssize_t n = ::recvfrom(
-            fd, buf.data(), buf.size(), 0,
+            fd, buf.data(), buf.size(), MSG_TRUNC,
             reinterpret_cast<sockaddr*>(&sender), &sender_len);
         if (n < 0) {
             if (errno == EINTR) {
@@ -135,13 +150,21 @@ int main(int argc, char* argv[]) {
             std::cerr << "recvfrom() failed: " << std::strerror(errno) << '\n';
             break;
         }
+        const auto size = static_cast<std::size_t>(n);
+        if (size > buf.size()) {
+            std::cerr << "oversized datagram\n";
+            continue;
+        }
 
+        const std::string payload = sanitize_payload(buf.data(), size);
         char addr_str[INET_ADDRSTRLEN]{};
         ::inet_ntop(AF_INET, &sender.sin_addr, addr_str, sizeof(addr_str));
         std::cout << "from=" << addr_str << ':' << ntohs(sender.sin_port)
                   << " bytes=" << n
-                  << " payload=\"" << sanitize_payload(buf.data(), static_cast<std::size_t>(n))
-                  << '\"' << std::endl;
+                  << " payload=\"" << payload << '\"' << std::endl;
+        if (sink) {
+            sink->write_line(std::string(buf.data(), size));
+        }
     }
 
     ::setsockopt(fd, IPPROTO_IP, IP_DROP_MEMBERSHIP, &mreq, sizeof(mreq));
