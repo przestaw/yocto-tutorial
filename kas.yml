@@ -4,7 +4,8 @@ header:
 machine: qemux86-64
 distro: poky
 target:
-  - przestaw-image
+  # Keep package selection separate from the machine.
+  - trading-screen-image
 
 repos:
   yocto-tutorial:
