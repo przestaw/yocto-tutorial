@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="100%" role="img" aria-label="Fast C++ iteration with devtool on live QEMU versus standalone Yocto SDK cross-compilation">
+  <defs>
+    <linearGradient id="bg3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b0b0e"/>
+      <stop offset="100%" stop-color="#111115"/>
+    </linearGradient>
+    <filter id="glow-g3" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow-a3" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="arr-g3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#4ade80"/>
+    </marker>
+    <marker id="arr-c3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#22d3ee"/>
+    </marker>
+    <marker id="arr-a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#ffb000"/>
+    </marker>
+    <style>
+      .h3 { font: 700 15px "Cascadia Code", "JetBrains Mono", Consolas, monospace; fill: #f3f3f3; }
+      .lane { font: 700 11.5px "Cascadia Code", "JetBrains Mono", Consolas, monospace; letter-spacing: 0.8px; text-transform: uppercase; }
+      .b-t { font: 700 12px "Cascadia Code", "JetBrains Mono", Consolas, monospace; fill: #f3f3f3; }
+      .b-s { font: 400 10.5px "Cascadia Code", "JetBrains Mono", Consolas, monospace; fill: #a8a8b3; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="358" rx="14" fill="url(#bg3)" stroke="#24242c" stroke-width="1.5"/>
+  <text x="26" y="34" class="h3">Fast C++ Iteration — devtool (Live QEMU) vs. Standalone SDK</text>
+
+  <!-- LANE 1: devtool -->
+  <rect x="20" y="54" width="920" height="136" rx="12" fill="#101513" stroke="#22c55e55" stroke-width="1.2"/>
+  <text x="36" y="76" class="lane" fill="#4ade80">A. devtool loop — inside BitBake workspace (no full image rebuild)</text>
+
+  <rect x="36" y="90" width="152" height="58" rx="9" fill="#141816" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="112" y="114" text-anchor="middle" class="b-t" fill="#4ade80">devtool modify</text>
+  <text x="112" y="132" text-anchor="middle" class="b-s">workspace/sources/</text>
+
+  <rect x="218" y="90" width="152" height="58" rx="9" fill="#141816" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="294" y="114" text-anchor="middle" class="b-t" fill="#86efac">edit main.cpp</text>
+  <text x="294" y="132" text-anchor="middle" class="b-s">devtool build</text>
+
+  <rect x="400" y="90" width="170" height="58" rx="9" fill="#10191d" stroke="#22d3ee" stroke-width="1.6"/>
+  <text x="485" y="114" text-anchor="middle" class="b-t" fill="#22d3ee">deploy-target</text>
+  <text x="485" y="132" text-anchor="middle" class="b-s">SSH → 192.168.7.2</text>
+
+  <rect x="600" y="90" width="154" height="58" rx="9" fill="#10191d" stroke="#22d3ee" stroke-width="1.6" filter="url(#glow-g3)"/>
+  <text x="677" y="114" text-anchor="middle" class="b-t" fill="#67e8f9">Running QEMU</text>
+  <text x="677" y="132" text-anchor="middle" class="b-s">systemctl restart</text>
+
+  <rect x="784" y="90" width="140" height="58" rx="9" fill="#141419" stroke="#a855f7" stroke-width="1.4"/>
+  <text x="854" y="114" text-anchor="middle" class="b-t" fill="#d8b4fe">update-recipe</text>
+  <text x="854" y="132" text-anchor="middle" class="b-s">or devtool reset</text>
+
+  <line x1="188" y1="119" x2="216" y2="119" stroke="#4ade80" stroke-width="1.6" marker-end="url(#arr-g3)"/>
+  <line x1="370" y1="119" x2="398" y2="119" stroke="#22d3ee" stroke-width="1.6" marker-end="url(#arr-c3)"/>
+  <line x1="570" y1="119" x2="598" y2="119" stroke="#22d3ee" stroke-width="1.6" marker-end="url(#arr-c3)"/>
+  <line x1="754" y1="119" x2="782" y2="119" stroke="#4ade80" stroke-width="1.5" marker-end="url(#arr-g3)"/>
+
+  <!-- Feedback arc -->
+  <path d="M677,148 L677,174 L294,174 L294,151" fill="none" stroke="#4ade8088" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#arr-g3)"/>
+  <text x="485" y="170" text-anchor="middle" class="b-s" fill="#4ade80">repeat edit → build → deploy in seconds</text>
+
+  <!-- LANE 2: SDK -->
+  <rect x="20" y="206" width="920" height="134" rx="12" fill="#16130e" stroke="#ffb00055" stroke-width="1.2"/>
+  <text x="36" y="228" class="lane" fill="#ffb000">B. Standalone SDK — cross-compile C++ outside Yocto (no BitBake needed)</text>
+
+  <rect x="36" y="244" width="186" height="62" rx="9" fill="#1a150c" stroke="#ffb000" stroke-width="1.6" filter="url(#glow-a3)"/>
+  <text x="129" y="269" text-anchor="middle" class="b-t" fill="#ffb000">populate_sdk</text>
+  <text x="129" y="288" text-anchor="middle" class="b-s">poky-glibc-...sh</text>
+
+  <rect x="256" y="244" width="200" height="62" rx="9" fill="#141419" stroke="#ff7a1a" stroke-width="1.5"/>
+  <text x="356" y="269" text-anchor="middle" class="b-t" fill="#fdba74">source environment</text>
+  <text x="356" y="288" text-anchor="middle" class="b-s">CC, CXX, sysroot, toolchain</text>
+
+  <rect x="490" y="244" width="204" height="62" rx="9" fill="#141419" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="592" y="269" text-anchor="middle" class="b-t" fill="#d8b4fe">cmake &amp;&amp; cmake --build</text>
+  <text x="592" y="288" text-anchor="middle" class="b-s">-DWITH_SYSTEMD=ON</text>
+
+  <rect x="728" y="244" width="196" height="62" rx="9" fill="#101a14" stroke="#4ade80" stroke-width="1.6"/>
+  <text x="826" y="269" text-anchor="middle" class="b-t" fill="#4ade80">udp-listener ELF</text>
+  <text x="826" y="288" text-anchor="middle" class="b-s">x86-64 or aarch64 binary</text>
+
+  <line x1="222" y1="275" x2="254" y2="275" stroke="#ffb000" stroke-width="1.6" marker-end="url(#arr-a3)"/>
+  <line x1="456" y1="275" x2="488" y2="275" stroke="#ffb000" stroke-width="1.6" marker-end="url(#arr-a3)"/>
+  <line x1="694" y1="275" x2="726" y2="275" stroke="#4ade80" stroke-width="1.6" marker-end="url(#arr-g3)"/>
+
+  <text x="36" y="328" class="b-s">Buildroot comparison: make sdk produces a similar relocatable cross-toolchain + sysroot tarball</text>
+</svg>

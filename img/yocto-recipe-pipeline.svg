@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 350" width="100%" role="img" aria-label="BitBake recipe task pipeline in Yocto 6.0 Wrynose from do_fetch to do_rootfs">
+  <defs>
+    <linearGradient id="bg2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b0b0e"/>
+      <stop offset="100%" stop-color="#111115"/>
+    </linearGradient>
+    <filter id="glow-g2" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#4ade80"/>
+    </marker>
+    <style>
+      .t-head { font: 700 15px "Cascadia Code", "JetBrains Mono", Consolas, monospace; fill: #f3f3f3; }
+      .t-task { font: 700 12px "Cascadia Code", "JetBrains Mono", Consolas, monospace; fill: #f3f3f3; }
+      .t-var { font: 700 11px "Cascadia Code", "JetBrains Mono", Consolas, monospace; }
+      .t-desc { font: 400 10.5px "Cascadia Code", "JetBrains Mono", Consolas, monospace; fill: #a8a8b3; }
+      .t-badge { font: 700 9.5px "Cascadia Code", "JetBrains Mono", Consolas, monospace; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="348" rx="14" fill="url(#bg2)" stroke="#24242c" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="26" y="34" class="t-head">Recipe Task Pipeline — udp-listener_1.0.bb (Yocto 6.0 Wrynose)</text>
+  <rect x="742" y="17" width="192" height="24" rx="12" fill="#1a150c" stroke="#ffb000" stroke-width="1"/>
+  <text x="838" y="33" text-anchor="middle" class="t-badge" fill="#ffb000">Wrynose: S = "${UNPACKDIR}"</text>
+
+  <!-- Row 1: 7 Task Nodes -->
+  <!-- 1: do_fetch -->
+  <rect x="24" y="68" width="114" height="54" rx="9" fill="#141419" stroke="#22d3ee" stroke-width="1.5"/>
+  <text x="81" y="92" text-anchor="middle" class="t-task" fill="#67e8f9">do_fetch</text>
+  <text x="81" y="109" text-anchor="middle" class="t-desc">SRC_URI</text>
+
+  <!-- 2: do_unpack -->
+  <rect x="158" y="68" width="114" height="54" rx="9" fill="#1a150c" stroke="#ffb000" stroke-width="1.7"/>
+  <text x="215" y="92" text-anchor="middle" class="t-task" fill="#ffb000">do_unpack</text>
+  <text x="215" y="109" text-anchor="middle" class="t-desc">UNPACKDIR</text>
+
+  <!-- 3: do_configure -->
+  <rect x="292" y="68" width="114" height="54" rx="9" fill="#141419" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="349" y="92" text-anchor="middle" class="t-task" fill="#d8b4fe">do_configure</text>
+  <text x="349" y="109" text-anchor="middle" class="t-desc">cmake + .pc</text>
+
+  <!-- 4: do_compile -->
+  <rect x="426" y="68" width="114" height="54" rx="9" fill="#141419" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="483" y="92" text-anchor="middle" class="t-task" fill="#d8b4fe">do_compile</text>
+  <text x="483" y="109" text-anchor="middle" class="t-desc">g++ -std=c++20</text>
+
+  <!-- 5: do_install -->
+  <rect x="560" y="68" width="114" height="54" rx="9" fill="#101a14" stroke="#22c55e" stroke-width="1.7" filter="url(#glow-g2)"/>
+  <text x="617" y="92" text-anchor="middle" class="t-task" fill="#4ade80">do_install</text>
+  <text x="617" y="109" text-anchor="middle" class="t-desc">staging ${D}</text>
+
+  <!-- 6: do_package -->
+  <rect x="694" y="68" width="114" height="54" rx="9" fill="#141419" stroke="#22d3ee" stroke-width="1.5"/>
+  <text x="751" y="92" text-anchor="middle" class="t-task" fill="#67e8f9">do_package</text>
+  <text x="751" y="109" text-anchor="middle" class="t-desc">split + QA</text>
+
+  <!-- 7: do_rootfs -->
+  <rect x="828" y="68" width="108" height="54" rx="9" fill="#101a14" stroke="#4ade80" stroke-width="1.8" filter="url(#glow-g2)"/>
+  <text x="882" y="92" text-anchor="middle" class="t-task" fill="#4ade80">do_rootfs</text>
+  <text x="882" y="109" text-anchor="middle" class="t-desc">image + lic</text>
+
+  <!-- Connectors -->
+  <line x1="138" y1="95" x2="156" y2="95" stroke="#4ade80" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <line x1="272" y1="95" x2="290" y2="95" stroke="#4ade80" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <line x1="406" y1="95" x2="424" y2="95" stroke="#4ade80" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <line x1="540" y1="95" x2="558" y2="95" stroke="#4ade80" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <line x1="674" y1="95" x2="692" y2="95" stroke="#4ade80" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <line x1="808" y1="95" x2="826" y2="95" stroke="#4ade80" stroke-width="1.5" marker-end="url(#arr2)"/>
+
+  <!-- Detail cards below -->
+  <!-- Card A: Inputs & UNPACKDIR -->
+  <rect x="24" y="148" width="248" height="118" rx="10" fill="#131318" stroke="#2c2c38" stroke-width="1.2"/>
+  <text x="38" y="170" class="t-var" fill="#ffb000">Sources &amp; License Check</text>
+  <text x="38" y="190" class="t-desc">file://CMakeLists.txt, main.cpp,</text>
+  <text x="38" y="206" class="t-desc">LICENSE, udp-listener.service</text>
+  <text x="38" y="226" class="t-desc">→ unpacked to ${UNPACKDIR}</text>
+  <text x="38" y="244" class="t-desc">→ LIC_FILES_CHKSUM verified</text>
+
+  <!-- Card B: Sysroot & Build -->
+  <rect x="292" y="148" width="248" height="118" rx="10" fill="#131318" stroke="#2c2c38" stroke-width="1.2"/>
+  <text x="306" y="170" class="t-var" fill="#d8b4fe">DEPENDS &amp; PACKAGECONFIG</text>
+  <text x="306" y="190" class="t-desc">inherit cmake pkgconfig</text>
+  <text x="306" y="206" class="t-desc">PACKAGECONFIG[systemd] adds</text>
+  <text x="306" y="222" class="t-desc">-DWITH_SYSTEMD=ON + libsystemd</text>
+  <text x="306" y="244" class="t-desc">out-of-tree build in ${B}</text>
+
+  <!-- Card C: Staging & Packaging -->
+  <rect x="560" y="148" width="376" height="118" rx="10" fill="#131318" stroke="#2c2c38" stroke-width="1.2"/>
+  <text x="574" y="170" class="t-var" fill="#4ade80">Staging ${D} → Packages → Image</text>
+  <text x="574" y="190" class="t-desc">${D}/usr/bin/udp-listener + systemd unit</text>
+  <text x="574" y="206" class="t-desc">useradd creates system user udp-listener</text>
+  <text x="574" y="226" class="t-desc">do_package_qa checks installed-vs-shipped, RDEPENDS</text>
+  <text x="574" y="244" class="t-desc">do_rootfs assembles przestaw-image + license.manifest</text>
+
+  <!-- Vertical guide ticks -->
+  <line x1="148" y1="122" x2="148" y2="148" stroke="#ffb00066" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="416" y1="122" x2="416" y2="148" stroke="#a855f766" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="748" y1="122" x2="748" y2="148" stroke="#22c55e66" stroke-width="1" stroke-dasharray="3 3"/>
+
+  <!-- Debug bar -->
+  <rect x="24" y="286" width="912" height="42" rx="9" fill="#141016" stroke="#ec4899" stroke-width="1.2"/>
+  <text x="40" y="311" class="t-var" fill="#f472b6">DEBUG:</text>
+  <text x="104" y="311" class="t-desc" fill="#dfdfdf">On any task failure, inspect  ${WORKDIR}/temp/log.do_&lt;task&gt;  and  run.do_&lt;task&gt;  (or run: bitbake -e udp-listener)</text>
+</svg>

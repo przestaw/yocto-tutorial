@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'meta-przestaw/**'
+      - '!**/*.md'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    paths:
+      - 'meta-przestaw/**'
+      - '!**/*.md'
+      - '.github/workflows/ci.yml'
+
+jobs:
+  native-cpp-build:
+    name: Native C++20 build (udp-listener, quote-collector)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ pkg-config libsystemd-dev libcurl4-openssl-dev
+
+      - name: Configure and build (WITH_SYSTEMD=OFF)
+        run: |
+          cmake -S meta-przestaw/recipes-apps/udp-listener/files -B build-nosystemd -DWITH_SYSTEMD=OFF
+          cmake --build build-nosystemd
+          ./build-nosystemd/udp-listener --help || true
+
+      - name: Configure and build (WITH_SYSTEMD=ON)
+        run: |
+          cmake -S meta-przestaw/recipes-apps/udp-listener/files -B build-systemd -DWITH_SYSTEMD=ON
+          cmake --build build-systemd
+          ./build-systemd/udp-listener --help || true
+
+      - name: Configure and build quote-collector
+        run: |
+          cmake -S meta-przestaw/recipes-trading/quote-collector/files -B build-collector
+          cmake --build build-collector
+
+  yocto-layer-check:
+    name: Yocto parse & yocto-check-layer (Wrynose)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Yocto host prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential chrpath cpio debianutils diffstat file gawk gcc git \
+            iputils-ping libacl1 libcrypt-dev locales python3 python3-git \
+            python3-jinja2 python3-pexpect python3-pip python3-subunit socat \
+            texinfo unzip wget xz-utils zstd
+          sudo locale-gen en_US.UTF-8
+
+      # Ubuntu 24.04 runners block unprivileged user namespaces; BitBake needs them.
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Clone Wrynose core repositories (shallow)
+        run: |
+          mkdir -p layers
+          git clone --depth 1 -b 2.18 https://git.openembedded.org/bitbake layers/bitbake
+          git clone --depth 1 -b wrynose https://git.openembedded.org/openembedded-core layers/openembedded-core
+          git clone --depth 1 -b wrynose https://git.yoctoproject.org/meta-yocto layers/meta-yocto
+
+      # Parsing only checks that lab.pem exists. Readers issue their own certificate in chapter 11.
+      - name: Empty placeholder for lab.pem
+        run: touch meta-przestaw/recipes-trading/quote-collector/files/lab.pem
+
+      - name: Parse all recipes (bitbake -p)
+        shell: bash
+        run: |
+          export LANG=en_US.UTF-8
+          source layers/openembedded-core/oe-init-build-env build
+          bitbake-layers add-layer ../layers/meta-yocto/meta-poky
+          bitbake-layers add-layer ../layers/meta-yocto/meta-yocto-bsp
+          bitbake-layers add-layer ../meta-przestaw
+          echo 'INIT_MANAGER = "systemd"' >> conf/local.conf
+          bitbake -p
+
+      - name: Run yocto-check-layer
+        shell: bash
+        run: |
+          export LANG=en_US.UTF-8
+          source layers/openembedded-core/oe-init-build-env build-check
+          yocto-check-layer --no-auto-dependency ../meta-przestaw
