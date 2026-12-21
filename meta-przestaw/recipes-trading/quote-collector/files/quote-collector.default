@@ -1,0 +1,2 @@
+QUOTE_URL=https://10.0.2.2:8443/quotes
+CA_FILE=/etc/quote-lab.pem

@@ -1,0 +1,16 @@
+[Unit]
+Description=HTTPS quote collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/default/quote-collector
+DynamicUser=yes
+SupplementaryGroups=trading
+ReadWritePaths=/run/trading
+ExecStart=/usr/bin/quote-collector ${QUOTE_URL} ${CA_FILE} /run/trading/quotes.fifo
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
