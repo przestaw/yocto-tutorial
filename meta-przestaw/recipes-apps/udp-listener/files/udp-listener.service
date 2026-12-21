@@ -1,0 +1,15 @@
+[Unit]
+Description=UDP multicast packet logger
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=udp-listener
+Group=udp-listener
+ExecStart=/usr/bin/udp-listener --group 239.255.0.1 --port 5000
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
