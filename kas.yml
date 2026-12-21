@@ -1,0 +1,41 @@
+header:
+  version: 14
+
+machine: qemux86-64
+distro: poky
+target:
+  - core-image-minimal
+
+repos:
+  yocto-tutorial:
+    layers:
+      .: disabled
+
+  bitbake:
+    url: https://git.openembedded.org/bitbake
+    branch: "2.18"
+    path: layers/bitbake
+    layers:
+      .: disabled
+
+  openembedded-core:
+    url: https://git.openembedded.org/openembedded-core
+    branch: wrynose
+    path: layers/openembedded-core
+    layers:
+      meta:
+
+  meta-yocto:
+    url: https://git.yoctoproject.org/meta-yocto
+    branch: wrynose
+    path: layers/meta-yocto
+    layers:
+      meta-poky:
+      meta-yocto-bsp:
+
+local_conf_header:
+  systemd: |
+    INIT_MANAGER = "systemd"
+  dev-login: |
+    # Development convenience for QEMU only; remove for production images.
+    EXTRA_IMAGE_FEATURES += "allow-empty-password empty-root-password allow-root-login"
