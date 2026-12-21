@@ -1,0 +1,11 @@
+header:
+  version: 14
+
+target:
+  - udp-listener
+
+local_conf_header:
+  # Raise the package revision without changing the upstream version.
+  listener-r1: |
+    PR:pn-udp-listener = "r1"
+    SRC_URI:append:pn-udp-listener = " file://0001-mark-listener-log.patch"

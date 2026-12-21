@@ -1,0 +1,9 @@
+header:
+  version: 14
+
+local_conf_header:
+  # Do not enable package management in the release image.
+  updates: |
+    PACKAGE_CLASSES = "package_ipk"
+    EXTRA_IMAGE_FEATURES += "package-management"
+    IMAGE_INSTALL:append:pn-trading-screen-image = " curl"

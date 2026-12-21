@@ -1,0 +1,17 @@
+Subject: [PATCH] Identify the lab revision in the packet log
+
+Leave the FIFO payload unchanged so existing readers keep working.
+
+Upstream-Status: Inappropriate [course exercise]
+
+--- a/main.cpp
++++ b/main.cpp
+@@ -159,7 +159,7 @@
+         const std::string payload = sanitize_payload(buf.data(), size);
+         char addr_str[INET_ADDRSTRLEN]{};
+         ::inet_ntop(AF_INET, &sender.sin_addr, addr_str, sizeof(addr_str));
+-        std::cout << "from=" << addr_str << ':' << ntohs(sender.sin_port)
++        std::cout << "listener-r1 from=" << addr_str << ':' << ntohs(sender.sin_port)
+                   << " bytes=" << n
+                   << " payload=\"" << payload << '\"' << std::endl;
+         if (sink) {
