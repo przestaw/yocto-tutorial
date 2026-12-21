@@ -40,3 +40,6 @@ local_conf_header:
   dev-login: |
     # Development convenience for QEMU only; remove for production images.
     EXTRA_IMAGE_FEATURES += "allow-empty-password empty-root-password allow-root-login"
+  course: |
+    # Only course builds should change upstream recipes.
+    OVERRIDES:append = ":przestaw"
