@@ -1,0 +1,11 @@
+header:
+  version: 14
+
+env:
+  TRADING_SSH_PUBKEY: null
+
+local_conf_header:
+  production: |
+    IMAGE_FEATURES:remove = "allow-empty-password empty-root-password allow-root-login serial-autologin-root"
+    IMAGE_CLASSES += "trading-ssh-key"
+    EXTRA_USERS_PARAMS:append:pn-trading-standalone-image = " usermod -L root; "
