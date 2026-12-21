@@ -9,7 +9,7 @@ target:
 repos:
   yocto-tutorial:
     layers:
-      .: disabled
+      meta-przestaw:
 
   bitbake:
     url: https://git.openembedded.org/bitbake
