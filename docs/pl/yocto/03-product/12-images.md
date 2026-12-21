@@ -2,8 +2,6 @@
 
 **Cel:** Wybierzesz źródło przez zmianę obrazu.
 
-**Czas:** [dwie sesje QEMU](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [11. Ćwiczenie: kolektor HTTPS z libcurl](11-https.md)
 
 ## Kroki

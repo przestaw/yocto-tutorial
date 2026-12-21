@@ -6,7 +6,7 @@ Zbudujesz terminal notowań z Linuksem na x86-64 i ARM64. Jeden obraz odbiera mu
 
 Potrzebujesz znajomości C++20, powłoki Linuksa i Gita oraz Ubuntu 24.04 lub 26.04. Nie musisz znać Yocto. Przed pierwszym buildem sprawdź [wymagania hosta](01-foundations/01-host.md).
 
-[przestaw/yocto-tutorial](https://github.com/przestaw/yocto-tutorial) · [Zacznij od lekcji 0](01-foundations/00-quotes.md)
+[przestaw/yocto-tutorial](https://github.com/przestaw/yocto-tutorial/tree/master) · [Zacznij od lekcji 0](01-foundations/00-quotes.md)
 
 ## Mapa kursu
 
@@ -22,7 +22,3 @@ Potrzebujesz znajomości C++20, powłoki Linuksa i Gita oraz Ubuntu 24.04 lub 26
 
 - [M5.1. Aktualizacja `udp-listener` bez ponownego budowania obrazu](05-release/25-updates.md)
 - [M5.2. Test rozruchu w `testimage` i parsera w `ptest`](05-release/26-tests.md)
-
-## Pomiar czasu
-
-Nie ma jeszcze pomiarów. Czas pracy licz osobno od czasu budowania. Przy każdym buildzie zapisz maszynę i stan cache na starcie.

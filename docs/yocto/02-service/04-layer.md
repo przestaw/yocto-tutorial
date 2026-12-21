@@ -2,8 +2,6 @@
 
 **Goal:** Locate your layer in BitBake’s search path.
 
-**Time:** [layer inspection](../index.md#timing) · no build
-
 **Requires:** [M1](../01-foundations/milestone.md)
 
 ## Steps
@@ -12,7 +10,7 @@ Start with a clean checkout. This snapshot enables `meta-przestaw` in `kas.yml` 
 
 ```bash
 git status --short
-git switch --detach m2-service-en
+git switch --detach m2-service
 ```
 
 Recipes for your product belong in your own layer.

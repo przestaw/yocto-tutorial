@@ -2,8 +2,6 @@
 
 **Goal:** Replace the login banner without editing OE-Core.
 
-**Time:** [banner change](../index.md#timing) · time the build separately
-
 **Requires:** [13. Option: read-only root file system](13-read-only.md)
 
 ## Steps

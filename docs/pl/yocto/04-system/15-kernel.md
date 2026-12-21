@@ -2,8 +2,6 @@
 
 **Cel:** Sprawdzisz opcje w końcowej konfiguracji kernela.
 
-**Czas:** [konfiguracja kernela](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [14. Zmiana receptury z innej warstwy: `.bbappend`](14-append.md)
 
 ## Kroki

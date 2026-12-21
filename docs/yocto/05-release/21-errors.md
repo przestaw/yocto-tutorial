@@ -2,8 +2,6 @@
 
 **Goal:** Distinguish an inactive layer from a missing recipe.
 
-**Time:** [log analysis](../index.md#timing) · no build
-
 **Requires:** [20. The same product in Buildroot](20-buildroot.md)
 
 ## Steps

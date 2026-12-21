@@ -2,8 +2,6 @@
 
 **Goal:** Parse a quote and reject stale data.
 
-**Time:** [parser trial](../index.md#timing) · no build
-
 **Requires:** [Course requirements](../index.md)
 
 ## Steps
@@ -11,9 +9,9 @@
 A buyer offers 100.01. A seller wants 100.03. How wide is the spread, and when did we last hear from either of them? Start with one line on standard input. All you need for now is Linux and Python 3.10 or newer.
 
 ```bash
-git clone --branch course_en https://github.com/przestaw/yocto-tutorial.git
+git clone --branch master https://github.com/przestaw/yocto-tutorial.git
 cd yocto-tutorial
-git switch --detach m1-first-image-en
+git switch --detach m1-first-image
 ```
 
 Run commands from the checkout root. The parser below is already in the first snapshot. Read it, then try the two inputs.
@@ -104,9 +102,9 @@ We will build both images for `qemux86-64` and `qemuarm64` with Yocto Project 6.
 
 ### Following the code
 
-Start at [m1-first-image-en](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image-en). For each module you can inspect the finished files or make your own changes on a new branch. Before switching tags, save your edits on that branch and check that `git status --short` is empty. Never overwrite an exercise to get to the next lesson.
+Start at [m1-first-image](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image). For each module you can inspect the finished files or make your own changes on a new branch. Before switching tags, save your edits on that branch and check that `git status --short` is empty. Never overwrite an exercise to get to the next lesson.
 
-Use `git log --reverse --oneline m1-first-image-en..m2-service-en` to see how the service was added. Compare any two stages with `git diff m2-service-en m3-product-en -- meta-przestaw`.
+Use `git log --reverse --oneline m1-first-image..m2-service` to see how the service was added. Compare any two stages with `git diff m2-service m3-product -- meta-przestaw`.
 
 From M3 on, issue your own certificate as shown in [lesson 11](../03-product/11-https.md) before running BitBake. Keep the private key outside Git.
 

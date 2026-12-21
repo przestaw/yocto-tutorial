@@ -6,7 +6,7 @@ Build a Linux quote terminal for x86-64 and ARM64. One image listens to UDP mult
 
 You need C++20, a Linux shell, Git and Ubuntu 24.04 or 26.04. No prior Yocto experience is required. Check the [host requirements](01-foundations/01-host.md) before the first build.
 
-[przestaw/yocto-tutorial](https://github.com/przestaw/yocto-tutorial) · [Start with lesson 0](01-foundations/00-quotes.md)
+[przestaw/yocto-tutorial](https://github.com/przestaw/yocto-tutorial/tree/master) · [Start with lesson 0](01-foundations/00-quotes.md)
 
 ## Course map
 
@@ -22,7 +22,3 @@ You need C++20, a Linux shell, Git and Ubuntu 24.04 or 26.04. No prior Yocto exp
 
 - [M5.1. Update `udp-listener` without rebuilding the image](05-release/25-updates.md)
 - [M5.2. Test the boot with `testimage` and the parser with `ptest`](05-release/26-tests.md)
-
-## Timing
-
-No timings have been recorded yet. Measure hands-on work separately from build time. For each build, record the machine and whether the caches were warm.

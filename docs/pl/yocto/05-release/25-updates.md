@@ -2,17 +2,15 @@
 
 **Cel:** Zaktualizujesz odbiornik jednym pakietem IPK i sprawdzisz, czy notowania nadal trafiają na ekran.
 
-**Czas:** [aktualizacja pakietu](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [M5](milestone.md), Yocto 6.0 Wrynose i własnego `lab.pem` z [lekcji 11](../03-product/11-https.md). BitBake parsuje recepturę kolektora również dla ekranu offline.
 
 ## Kroki
 
-Na gałęzi `kurs_pl` znajdziesz [pliki do M5.1](https://github.com/przestaw/yocto-tutorial/tree/m5-1-updates-pl). Najpierw zapisz zmiany z lekcji 17 na własnej gałęzi. Polecenia wykonuj w katalogu głównym repozytorium.
+Na gałęzi `master` znajdziesz [pliki do M5.1](https://github.com/przestaw/yocto-tutorial/tree/m5-1-updates). Najpierw zapisz zmiany z lekcji 17 na własnej gałęzi. Polecenia wykonuj w katalogu głównym repozytorium.
 
 ```bash
 git status --short
-git switch --detach m5-1-updates-pl
+git switch --detach m5-1-updates
 ```
 
 ### 1. Przygotuj obraz z menedżerem pakietów

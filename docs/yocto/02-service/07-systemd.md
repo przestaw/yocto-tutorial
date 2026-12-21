@@ -2,8 +2,6 @@
 
 **Goal:** Enable the receiver at boot.
 
-**Time:** [boot and journal](../index.md#timing) · time the build separately
-
 **Requires:** [6. Licenses](06-licenses.md)
 
 ## Steps

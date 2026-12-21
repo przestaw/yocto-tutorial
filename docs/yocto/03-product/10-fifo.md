@@ -2,8 +2,6 @@
 
 **Goal:** Send multicast quotes through a FIFO to the screen.
 
-**Time:** [three host terminals](../index.md#timing) · time the build separately
-
 **Requires:** [M2](../02-service/milestone.md)
 
 ## Steps
@@ -11,7 +9,7 @@
 For the exercises, start on a new branch from M2. If you prefer the complete M3 code, first issue the certificate from [lesson 11](11-https.md) before any BitBake command.
 
 ```bash
-git switch -c lab-m3 m2-service-en
+git switch -c lab-m3 m2-service
 ```
 
 `udp-listener` logs datagrams to the journal only.

@@ -38,7 +38,7 @@ poweroff
 
 ## Kod
 
-Rozwiązanie: [m4-arm64-pl](https://github.com/przestaw/yocto-tutorial/tree/m4-arm64-pl). Przed parsowaniem przygotuj `lab.pem` jak w [lekcji 11](../03-product/11-https.md).
+Rozwiązanie: [m4-arm64](https://github.com/przestaw/yocto-tutorial/tree/m4-arm64). Przed parsowaniem przygotuj `lab.pem` jak w [lekcji 11](../03-product/11-https.md).
 
 ## Sprawdź się
 

@@ -31,7 +31,7 @@ su - operator -c quote-screen
 
 ## Kod
 
-Rozwiązanie: [m5-release-pl](https://github.com/przestaw/yocto-tutorial/tree/m5-release-pl). Przed parsowaniem przygotuj `lab.pem` jak w [lekcji 11](../03-product/11-https.md).
+Rozwiązanie: [m5-release](https://github.com/przestaw/yocto-tutorial/tree/m5-release). Przed parsowaniem przygotuj `lab.pem` jak w [lekcji 11](../03-product/11-https.md).
 
 ## Sprawdź się
 

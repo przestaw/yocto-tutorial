@@ -2,8 +2,6 @@
 
 **Goal:** Check that the `screen` services start on their own, deliver a quote to the operator and ship with a working parser.
 
-**Time:** [runtime checks](../index.md#timing) · time the build separately
-
 **Requires:** The [screen from lesson 10](../03-product/10-fifo.md) and your own `lab.pem` from [lesson 11](../03-product/11-https.md). This exercise follows [M5.1](25-updates.md) but does not use its update configuration.
 
 ## Steps
@@ -12,13 +10,13 @@ A manifest can tell you that `udp-listener` is installed. Can `operator` read a 
 
 ### 1. Select the test image
 
-Start in the tutorial repository at [m5-2-tests-en](https://github.com/przestaw/yocto-tutorial/tree/m5-2-tests-en) on `course_en`. The files below are already there. Reuse the valid `lab.pem` from lesson 11. Even though `screen` uses multicast, BitBake also parses the collector recipe.
+Start in the tutorial repository at [m5-2-tests](https://github.com/przestaw/yocto-tutorial/tree/m5-2-tests) on `master`. The files below are already there. Reuse the valid `lab.pem` from lesson 11. Even though `screen` uses multicast, BitBake also parses the collector recipe.
 
 Use the writable development image for `qemux86-64`. Keep it in an isolated lab. Wrynose's QEMU tests require `allow-empty-password`, `empty-root-password` and `allow-root-login`. The base configuration supplies these settings and the image includes Dropbear. Do not add the production or read-only overlay.
 
 ```bash
 git status --short
-git switch --detach m5-2-tests-en
+git switch --detach m5-2-tests
 unset KAS_BUILD_DIR
 cfg=kas.yml:kas/trading-screen.yml:kas/tests.yml
 cat kas/tests.yml

@@ -2,8 +2,6 @@
 
 **Goal:** Keep the FIFO writable with a read-only root.
 
-**Time:** [mount checks](../index.md#timing) · time the build separately
-
 **Requires:** [M3](../03-product/milestone.md)
 
 ## Steps
@@ -12,7 +10,7 @@ Save your work on your exercise branch first. The M4 snapshot includes the syste
 
 ```bash
 git status --short
-git switch -c lab-m4 m4-arm64-en
+git switch -c lab-m4 m4-arm64
 ```
 
 A device that loses power during a write can damage its root file system.

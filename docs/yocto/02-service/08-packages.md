@@ -2,8 +2,6 @@
 
 **Goal:** Identify the package that supplies a file.
 
-**Time:** [package inspection](../index.md#timing) · time the build separately
-
 **Requires:** [7. systemd](07-systemd.md)
 
 ## Steps

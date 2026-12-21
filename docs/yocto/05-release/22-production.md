@@ -2,8 +2,6 @@
 
 **Goal:** Remove lab login settings from the release.
 
-**Time:** [login check](../index.md#timing) · time the build separately
-
 **Requires:** [21. Common errors](21-errors.md)
 
 ## Steps

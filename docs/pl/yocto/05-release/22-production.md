@@ -2,8 +2,6 @@
 
 **Cel:** Usuniesz ustawienia logowania z laboratorium przed wydaniem.
 
-**Czas:** [próba logowania](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [21. Typowe błędy](21-errors.md)
 
 ## Kroki

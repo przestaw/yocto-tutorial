@@ -2,8 +2,6 @@
 
 **Cel:** Prześlesz notowania z multicastu przez FIFO na ekran.
 
-**Czas:** [trzy terminale hosta](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [M2](../02-service/milestone.md)
 
 ## Kroki
@@ -11,7 +9,7 @@
 Ćwiczenia zacznij na nowej gałęzi od M2. Jeśli korzystasz z gotowego M3, przed pierwszym poleceniem BitBake wystaw certyfikat z [lekcji 11](11-https.md).
 
 ```bash
-git switch -c lab-m3 m2-service-pl
+git switch -c lab-m3 m2-service
 ```
 
 `udp-listener` zapisuje datagramy tylko do dziennika.

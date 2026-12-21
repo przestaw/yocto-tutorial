@@ -2,8 +2,6 @@
 
 **Cel:** Sprawdzisz tożsamość działającego odbiornika.
 
-**Czas:** [kontrola UID](../index.md#pomiar-czasu) · bez budowania
-
 **Wymaga:** [8. Zależności, `PACKAGECONFIG`, pakiety `-dev` i `-dbg`](08-packages.md)
 
 ## Kroki

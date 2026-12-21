@@ -2,8 +2,6 @@
 
 **Cel:** Zachowasz działający potok przy katalogu głównym tylko do odczytu.
 
-**Czas:** [kontrola montowania](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [M3](../03-product/milestone.md)
 
 ## Kroki
@@ -12,7 +10,7 @@ Najpierw zapisz pracę na gałęzi ćwiczeniowej. M4 zawiera zmiany w systemie i
 
 ```bash
 git status --short
-git switch -c lab-m4 m4-arm64-pl
+git switch -c lab-m4 m4-arm64
 ```
 
 Urządzenie, które straci zasilanie w trakcie zapisu, może uszkodzić główny system plików.

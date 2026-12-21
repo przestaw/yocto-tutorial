@@ -2,8 +2,6 @@
 
 **Cel:** Skompilujesz kolektor dla ARM poza BitBake.
 
-**Czas:** [kompilacja skrośna](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [17. `devtool`: edycja, build i wdrożenie](17-devtool.md)
 
 ## Kroki

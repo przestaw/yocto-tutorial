@@ -2,8 +2,6 @@
 
 **Goal:** Verify the running receiver’s identity.
 
-**Time:** [UID check](../index.md#timing) · no build
-
 **Requires:** [8. Dependencies, `PACKAGECONFIG`, `-dev` and `-dbg` packages](08-packages.md)
 
 ## Steps

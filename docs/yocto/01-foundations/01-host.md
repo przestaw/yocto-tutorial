@@ -2,8 +2,6 @@
 
 **Goal:** Prepare Ubuntu and validate the kas configuration.
 
-**Time:** [host setup](../index.md#timing) · no build
-
 **Requires:** [0. Where the quotes come from](00-quotes.md)
 
 ## Steps

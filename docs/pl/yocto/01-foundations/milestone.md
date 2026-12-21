@@ -21,7 +21,7 @@ poweroff
 
 ## Kod
 
-Rozwiązanie: [m1-first-image-pl](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image-pl).
+Rozwiązanie: [m1-first-image](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image).
 
 ## Sprawdź się
 

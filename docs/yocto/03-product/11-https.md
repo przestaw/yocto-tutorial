@@ -2,8 +2,6 @@
 
 **Goal:** Validate the HTTPS feed with your own certificate.
 
-**Time:** [TLS checks](../index.md#timing) · time the build separately
-
 **Requires:** [10. Exercise: generator, FIFO, parser and screen](10-fifo.md)
 
 ## Steps

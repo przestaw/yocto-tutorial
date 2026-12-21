@@ -2,8 +2,6 @@
 
 **Cel:** Odróżnisz nieaktywną warstwę od brakującej receptury.
 
-**Czas:** [analiza logów](../index.md#pomiar-czasu) · bez budowania
-
 **Wymaga:** [20. Ten sam produkt w Buildroocie](20-buildroot.md)
 
 ## Kroki

@@ -38,7 +38,7 @@ poweroff
 
 ## Kod
 
-Rozwiązanie: [m3-product-pl](https://github.com/przestaw/yocto-tutorial/tree/m3-product-pl). Przed parsowaniem przygotuj `lab.pem` jak w [lekcji 11](../03-product/11-https.md).
+Rozwiązanie: [m3-product](https://github.com/przestaw/yocto-tutorial/tree/m3-product). Przed parsowaniem przygotuj `lab.pem` jak w [lekcji 11](../03-product/11-https.md).
 
 ## Sprawdź się
 

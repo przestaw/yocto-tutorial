@@ -23,7 +23,7 @@ poweroff
 
 ## Code
 
-Solution: [m2-service-en](https://github.com/przestaw/yocto-tutorial/tree/m2-service-en).
+Solution: [m2-service](https://github.com/przestaw/yocto-tutorial/tree/m2-service).
 
 ## Check yourself
 

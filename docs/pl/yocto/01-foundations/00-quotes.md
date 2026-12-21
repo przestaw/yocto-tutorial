@@ -2,8 +2,6 @@
 
 **Cel:** Odczytasz ofertę i odrzucisz nieaktualne dane.
 
-**Czas:** [próba parsera](../index.md#pomiar-czasu) · bez budowania
-
 **Wymaga:** [Wymagania kursu](../index.md)
 
 ## Kroki
@@ -11,9 +9,9 @@
 Kupujący oferuje 100,01. Sprzedający chce 100,03. Ile wynosi różnica i sprzed ilu sekund jest ta oferta? Zacznijmy od jednej linii na standardowym wejściu. Na razie wystarczą Linux i Python w wersji co najmniej 3.10.
 
 ```bash
-git clone --branch kurs_pl https://github.com/przestaw/yocto-tutorial.git
+git clone --branch master https://github.com/przestaw/yocto-tutorial.git
 cd yocto-tutorial
-git switch --detach m1-first-image-pl
+git switch --detach m1-first-image
 ```
 
 Polecenia wykonuj w głównym katalogu repozytorium. Pierwsza wersja zawiera już poniższy parser. Przeczytaj go i podaj mu dwa przykładowe wiersze.
@@ -104,9 +102,9 @@ Oba obrazy zbudujemy dla `qemux86-64` i `qemuarm64` za pomocą Yocto Project 6.0
 
 ### Jak korzystać z kodu
 
-Zacznij od [m1-first-image-pl](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image-pl). Możesz czytać gotowe pliki albo rozwiązywać ćwiczenia na własnej gałęzi. Przed zmianą taga zapisz zmiany na tej gałęzi i sprawdź, czy `git status --short` nic nie wypisuje. Nie nadpisuj swojej pracy, żeby przejść do kolejnej lekcji.
+Zacznij od [m1-first-image](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image). Możesz czytać gotowe pliki albo rozwiązywać ćwiczenia na własnej gałęzi. Przed zmianą taga zapisz zmiany na tej gałęzi i sprawdź, czy `git status --short` nic nie wypisuje. Nie nadpisuj swojej pracy, żeby przejść do kolejnej lekcji.
 
-Polecenie `git log --reverse --oneline m1-first-image-pl..m2-service-pl` pokaże, jak powstała usługa. Zmiany między etapami porównasz przez `git diff m2-service-pl m3-product-pl -- meta-przestaw`.
+Polecenie `git log --reverse --oneline m1-first-image..m2-service` pokaże, jak powstała usługa. Zmiany między etapami porównasz przez `git diff m2-service m3-product -- meta-przestaw`.
 
 Od M3 przed uruchomieniem BitBake wystaw własny certyfikat zgodnie z [lekcją 11](../03-product/11-https.md). Klucz prywatny trzymaj poza repozytorium.
 

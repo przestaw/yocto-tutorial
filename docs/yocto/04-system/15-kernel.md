@@ -2,8 +2,6 @@
 
 **Goal:** Verify the merged kernel options.
 
-**Time:** [kernel configuration](../index.md#timing) · time the build separately
-
 **Requires:** [14. Changing a recipe from another layer: `.bbappend`](14-append.md)
 
 ## Steps

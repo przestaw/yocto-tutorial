@@ -2,8 +2,6 @@
 
 **Goal:** Check the license text against the recipe.
 
-**Time:** [license check](../index.md#timing) · no build
-
 **Requires:** [5. A recipe for the C++ receiver](05-receiver.md)
 
 ## Steps

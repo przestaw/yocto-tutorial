@@ -2,8 +2,6 @@
 
 **Cel:** Uruchomisz obraz referencyjny na x86-64.
 
-**Czas:** [pierwszy rozruch](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [2. Cache pobrań i cache stanu współdzielonego](02-caches.md)
 
 ## Kroki

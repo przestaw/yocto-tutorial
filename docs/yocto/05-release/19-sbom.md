@@ -2,8 +2,6 @@
 
 **Goal:** Match the package list and SPDX report to an image.
 
-**Time:** [manifest comparison](../index.md#timing) · time the build separately
-
 **Requires:** [18. SDK for application developers](18-sdk.md)
 
 ## Steps

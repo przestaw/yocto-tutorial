@@ -2,8 +2,6 @@
 
 **Cel:** Sprawdzisz, czy usługi wariantu `screen` startują samoczynnie, czy operator dostaje notowania i czy parser z obrazu działa poprawnie.
 
-**Czas:** [testy w gościu](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [Ekran z lekcji 10](../03-product/10-fifo.md) i własny `lab.pem` z [lekcji 11](../03-product/11-https.md). To ćwiczenie następuje po [M5.1](25-updates.md), ale nie korzysta z konfiguracji aktualizacji.
 
 ## Kroki
@@ -12,13 +10,13 @@ Z manifestu dowiesz się, czy w obrazie jest `udp-listener`. Czy po starcie syst
 
 ### 1. Wybierz obraz do testów
 
-Zacznij w katalogu głównym repozytorium kursu, na tagu [m5-2-tests-pl](https://github.com/przestaw/yocto-tutorial/tree/m5-2-tests-pl) z gałęzi `kurs_pl`. Wszystkie opisane niżej pliki już tam są. Użyj ważnego `lab.pem` z lekcji 11. Choć `screen` korzysta z multicastu, BitBake parsuje też recepturę kolektora.
+Zacznij w katalogu głównym repozytorium kursu, na tagu [m5-2-tests](https://github.com/przestaw/yocto-tutorial/tree/m5-2-tests) z gałęzi `master`. Wszystkie opisane niżej pliki już tam są. Użyj ważnego `lab.pem` z lekcji 11. Choć `screen` korzysta z multicastu, BitBake parsuje też recepturę kolektora.
 
 Użyj obrazu deweloperskiego dla `qemux86-64` z zapisywalnym systemem plików. Uruchamiaj go tylko w odizolowanym laboratorium. Testy QEMU w Wrynose wymagają `allow-empty-password`, `empty-root-password` i `allow-root-login`. Te ustawienia są już w konfiguracji bazowej, a obraz zawiera Dropbear. Nie dołączaj konfiguracji produkcyjnej ani wariantu tylko do odczytu.
 
 ```bash
 git status --short
-git switch --detach m5-2-tests-pl
+git switch --detach m5-2-tests
 unset KAS_BUILD_DIR
 cfg=kas.yml:kas/trading-screen.yml:kas/tests.yml
 cat kas/tests.yml

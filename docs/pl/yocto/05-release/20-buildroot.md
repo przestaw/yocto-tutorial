@@ -2,8 +2,6 @@
 
 **Cel:** Uruchomisz te same aplikacje w Buildroocie.
 
-**Czas:** [cztery sesje QEMU](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [19. Manifesty, raporty licencji i SBOM](19-sbom.md)
 
 ## Kroki

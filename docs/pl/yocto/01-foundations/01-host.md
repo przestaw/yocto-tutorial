@@ -2,8 +2,6 @@
 
 **Cel:** Przygotujesz Ubuntu i sprawdzisz konfigurację kas.
 
-**Czas:** [konfiguracja hosta](../index.md#pomiar-czasu) · bez budowania
-
 **Wymaga:** [0. Skąd się biorą notowania](00-quotes.md)
 
 ## Kroki

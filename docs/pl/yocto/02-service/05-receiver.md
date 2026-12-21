@@ -2,8 +2,6 @@
 
 **Cel:** Spakujesz odbiornik z użyciem CMake.
 
-**Czas:** [pakowanie](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [4. Własna warstwa: `create-layer` i `layer.conf`](04-layer.md)
 
 ## Kroki

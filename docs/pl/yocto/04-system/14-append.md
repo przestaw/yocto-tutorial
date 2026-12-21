@@ -2,8 +2,6 @@
 
 **Cel:** Zmienisz komunikat logowania bez edycji OE-Core.
 
-**Czas:** [zmiana komunikatu](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [13. Opcja: system plików root tylko do odczytu](13-read-only.md)
 
 ## Kroki

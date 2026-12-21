@@ -2,17 +2,15 @@
 
 **Goal:** Update the running guest with one IPK and verify that quotes still reach the screen.
 
-**Time:** [package upgrade](../index.md#timing) · time the build separately
-
 **Requires:** [M5](milestone.md), Yocto 6.0 Wrynose and your own `lab.pem` from [lesson 11](../03-product/11-https.md). BitBake parses the collector recipe even for the offline screen.
 
 ## Steps
 
-Start with the [M5.1 files](https://github.com/przestaw/yocto-tutorial/tree/m5-1-updates-en) on `course_en`. Save any changes from lesson 17 on your own branch first. Work from the repository root.
+Start with the [M5.1 files](https://github.com/przestaw/yocto-tutorial/tree/m5-1-updates) on `master`. Save any changes from lesson 17 on your own branch first. Work from the repository root.
 
 ```bash
 git status --short
-git switch --detach m5-1-updates-en
+git switch --detach m5-1-updates
 ```
 
 ### 1. Prepare the guest once

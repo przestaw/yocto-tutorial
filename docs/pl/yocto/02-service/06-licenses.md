@@ -2,8 +2,6 @@
 
 **Cel:** Porównasz treść licencji z sumą w recepturze.
 
-**Czas:** [kontrola licencji](../index.md#pomiar-czasu) · bez budowania
-
 **Wymaga:** [5. Receptura odbiornika C++](05-receiver.md)
 
 ## Kroki

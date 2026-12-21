@@ -2,8 +2,6 @@
 
 **Cel:** Powiążesz listę pakietów i raport SPDX z obrazem.
 
-**Czas:** [porównanie manifestów](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [18. SDK dla programistów aplikacji](18-sdk.md)
 
 ## Kroki

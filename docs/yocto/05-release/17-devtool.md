@@ -2,8 +2,6 @@
 
 **Goal:** Identify a workspace build in the guest journal.
 
-**Time:** [workspace changes](../index.md#timing) · time the build separately
-
 **Requires:** [M4](../04-system/milestone.md)
 
 ## Steps
@@ -12,7 +10,7 @@ Use a clean checkout of M5. Keep your lab certificate. The production settings a
 
 ```bash
 git status --short
-git switch -c lab-m5 m5-release-en
+git switch -c lab-m5 m5-release
 ```
 
 ![devtool and SDK workflow](../img/yocto-devtool-sdk.svg)

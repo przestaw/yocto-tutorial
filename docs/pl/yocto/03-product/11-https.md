@@ -2,8 +2,6 @@
 
 **Cel:** Zweryfikujesz źródło HTTPS własnym certyfikatem.
 
-**Czas:** [próby TLS](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [10. Ćwiczenie: generator, FIFO, parser i ekran](10-fifo.md)
 
 ## Kroki

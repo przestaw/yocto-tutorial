@@ -2,8 +2,6 @@
 
 **Cel:** Ustalisz, który pakiet dostarcza plik.
 
-**Czas:** [analiza pakietów](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [7. systemd](07-systemd.md)
 
 ## Kroki

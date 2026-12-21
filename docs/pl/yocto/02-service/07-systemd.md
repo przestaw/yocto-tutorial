@@ -2,8 +2,6 @@
 
 **Cel:** Włączysz odbiornik przy starcie systemu.
 
-**Czas:** [rozruch i dziennik](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [6. Licencje](06-licenses.md)
 
 ## Kroki

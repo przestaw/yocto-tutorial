@@ -2,8 +2,6 @@
 
 **Cel:** Odszukasz własną warstwę w konfiguracji BitBake.
 
-**Czas:** [analiza warstwy](../index.md#pomiar-czasu) · bez budowania
-
 **Wymaga:** [M1](../01-foundations/milestone.md)
 
 ## Kroki
@@ -12,7 +10,7 @@ Zacznij z czystym drzewem roboczym. Ten etap włącza `meta-przestaw` w `kas.yml
 
 ```bash
 git status --short
-git switch --detach m2-service-pl
+git switch --detach m2-service
 ```
 
 Receptury produktu należą do własnej warstwy.

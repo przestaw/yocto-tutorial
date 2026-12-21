@@ -2,8 +2,6 @@
 
 **Goal:** Cross-compile the collector outside BitBake.
 
-**Time:** [cross-compilation](../index.md#timing) · time the build separately
-
 **Requires:** [17. `devtool`: edit, build and deploy](17-devtool.md)
 
 ## Steps

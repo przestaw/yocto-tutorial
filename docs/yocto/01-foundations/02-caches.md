@@ -2,8 +2,6 @@
 
 **Goal:** Share downloads and task outputs across builds.
 
-**Time:** [cache setup](../index.md#timing) · no build
-
 **Requires:** [1. Host requirements](01-host.md)
 
 ## Steps

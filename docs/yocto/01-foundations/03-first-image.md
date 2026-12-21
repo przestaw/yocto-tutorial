@@ -2,8 +2,6 @@
 
 **Goal:** Boot the reference image on x86-64.
 
-**Time:** [first boot](../index.md#timing) · time the build separately
-
 **Requires:** [2. Download cache and shared state cache](02-caches.md)
 
 ## Steps

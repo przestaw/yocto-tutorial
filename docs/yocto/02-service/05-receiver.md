@@ -2,8 +2,6 @@
 
 **Goal:** Package the receiver with CMake.
 
-**Time:** [packaging](../index.md#timing) · time the build separately
-
 **Requires:** [4. Your layer: `create-layer` and `layer.conf`](04-layer.md)
 
 ## Steps

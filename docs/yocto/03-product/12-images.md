@@ -2,8 +2,6 @@
 
 **Goal:** Select a feed by building a different image.
 
-**Time:** [two guest sessions](../index.md#timing) · time the build separately
-
 **Requires:** [11. Exercise: HTTPS collector with libcurl](11-https.md)
 
 ## Steps

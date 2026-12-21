@@ -2,8 +2,6 @@
 
 **Cel:** Rozpoznasz wersję z katalogu roboczego w dzienniku gościa.
 
-**Czas:** [zmiany w katalogu roboczym](../index.md#pomiar-czasu) · build licz osobno
-
 **Wymaga:** [M4](../04-system/milestone.md)
 
 ## Kroki
@@ -12,7 +10,7 @@ Zacznij od czystej wersji M5. Zachowaj certyfikat z laboratorium. Ustawienia pro
 
 ```bash
 git status --short
-git switch -c lab-m5 m5-release-pl
+git switch -c lab-m5 m5-release
 ```
 
 ![Przepływ pracy z devtool i SDK](../img/yocto-devtool-sdk.svg)

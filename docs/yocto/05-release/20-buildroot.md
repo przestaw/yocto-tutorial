@@ -2,8 +2,6 @@
 
 **Goal:** Boot the same applications with Buildroot.
 
-**Time:** [four QEMU sessions](../index.md#timing) · time the build separately
-
 **Requires:** [19. Manifests, license reports and SBOM](19-sbom.md)
 
 ## Steps

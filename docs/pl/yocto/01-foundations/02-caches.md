@@ -2,8 +2,6 @@
 
 **Cel:** Udostępnisz pobrania i wyniki zadań kolejnym buildom.
 
-**Czas:** [konfiguracja cache](../index.md#pomiar-czasu) · bez budowania
-
 **Wymaga:** [1. Wymagania hosta](01-host.md)
 
 ## Kroki
