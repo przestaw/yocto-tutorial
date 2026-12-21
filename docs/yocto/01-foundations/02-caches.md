@@ -1,12 +1,5 @@
-# 2. Download cache and shared state cache
+# M1.03. Download cache and shared state cache
 
-**Goal:** Share downloads and task outputs across builds.
-
-**Requires:** [1. Host requirements](01-host.md)
-
-## Steps
-
-Two images and two machines mean many builds.
 Without a shared cache, every build directory downloads and compiles the same sources again.
 
 Yocto uses two caches:
@@ -19,7 +12,7 @@ Yocto uses two caches:
 BitBake computes a signature for each task from its inputs.
 If the signature matches an object in `SSTATE_DIR`, BitBake restores that object and skips the task.
 
-Set both directories outside the repository before every kas run:
+In each new shell, point kas at the same two directories outside the repository:
 
 ```bash
 mkdir -p ~/yocto-cache/downloads ~/yocto-cache/sstate
@@ -40,23 +33,12 @@ kas shell kas.yml -c "bitbake-getvar --value DL_DIR && bitbake-getvar --value SS
 Both lines show paths under `~/yocto-cache`.
 After the first build, `~/yocto-cache/sstate` contains subdirectories.
 
-**Buildroot comparison (not a Yocto step).**
+**Buildroot (not a Yocto step)**
+
 Set the download cache with `BR2_DL_DIR` in the configuration or environment.
 Buildroot has no shared state for whole packages.
 `BR2_CCACHE=y` caches compiler output only.
-A change of an option that affects many packages needs `make clean all`.
-
-## Check
-
-```bash
-kas shell kas.yml -c "bitbake-getvar --value DL_DIR && bitbake-getvar --value SSTATE_DIR"
-```
-
-Both paths point outside the checkout.
-
-## Pitfalls
-
-An export affects only this shell and its children. [Common errors](../05-release/21-errors.md).
+If you change an option that affects many packages, run `make clean all`.
 
 ---
 

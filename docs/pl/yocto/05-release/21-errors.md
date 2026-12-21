@@ -1,18 +1,12 @@
-# 21. Typowe błędy
-
-**Cel:** Odróżnisz nieaktywną warstwę od brakującej receptury.
-
-**Wymaga:** [20. Ten sam produkt w Buildroocie](20-buildroot.md)
-
-## Kroki
+# M5.05. Typowe błędy
 
 | Objaw | Przyczyna | Naprawa |
 | --- | --- | --- |
 | `Layer ... is not compatible with the core layer` | `LAYERSERIES_COMPAT` nie wymienia bieżącej serii wydań. | Ustaw `LAYERSERIES_COMPAT_przestaw = "wrynose"`. |
 | `Nothing PROVIDES 'quote-screen'` | Receptura leży poza wzorcem `BBFILES` albo warstwa nie jest aktywna. | Sprawdź ścieżkę `recipes-*/*/*.bb` i `bitbake-layers show-layers`. |
-| `Unable to get checksum for quote-collector SRC_URI entry lab.pem: file could not be found` | Wpis `file://` wskazuje brakujący plik. BitBake sprawdza go już przy parsowaniu, więc staje każdy build, nie tylko ta receptura. | Wystaw `lab.pem` jak w [lekcji 11](../03-product/11-https.md). Nie commituj go. |
+| `Unable to get checksum for quote-collector SRC_URI entry lab.pem: file could not be found` | Wpis `file://` wskazuje brakujący plik. BitBake sprawdza go już przy parsowaniu, więc staje każdy build, nie tylko ta receptura. | Wystaw `lab.pem` jak w [lekcji M3.02](../03-product/11-https.md). Nie commituj go. |
 | `LIC_FILES_CHKSUM points to an invalid file` albo niezgodna suma | Błędna ścieżka albo MD5 w `LIC_FILES_CHKSUM`. | Policz ponownie `md5sum` pliku. Przeczytaj tekst licencji przed zmianą wartości. |
-| `QA Issue: ... installed but not shipped` | `do_install` zapisuje plik, którego nie wymienia `FILES` żadnego pakietu. | Dopisz ścieżkę do `FILES:${PN}`, na przykład `tmpfiles.d` w [lekcji 10](../03-product/10-fifo.md). |
+| `QA Issue: ... installed but not shipped` | `do_install` zapisuje plik, którego nie wymienia `FILES` żadnego pakietu. | Dopisz ścieżkę do `FILES:${PN}`, na przykład `tmpfiles.d` w [lekcji M3.01](../03-product/10-fifo.md). |
 | `QA Issue: ... dev-so` albo zawartość `-dev` w `${PN}` | Dowiązanie `.so` trafia do głównego pakietu. | W `${PN}` instaluj tylko bibliotekę z numerem wersji. Dowiązanie `.so` zostaw dla `${PN}-dev`. |
 | CMake nie znajduje `libsystemd` albo `libcurl` | Brak biblioteki w `DEPENDS` albo brak `pkg-config`. | Dodaj recepturę do `DEPENDS` i `inherit pkgconfig`. |
 | Usługa nie startuje, `status=217/USER` | Użytkownik z `User=` nie istnieje. | Sprawdź `USERADD_PARAM` i `USERADD_PACKAGES`. |
@@ -25,17 +19,11 @@
 | Zadanie uruchamia się ponownie bez widocznej zmiany | Zmieniło się wejście sygnatury. | Uruchom `bitbake-diffsigs -t <recipe> <task>`. |
 | Brak miejsca na dysku w trakcie buildu | Katalog budowania i cache przerastają dysk. | Dodaj `INHERIT += "rm_work"`. Usuń stare obiekty z `SSTATE_DIR`. |
 
-## Sprawdzenie
-
 ```bash
 kas shell kas.yml -c "bitbake-layers show-recipes quote-screen"
 ```
 
-Znajdź quote-screen w warstwie produktu.
-
-## Pułapki
-
-Usuń błędy parsowania przed sprawdzaniem pakietów. [Typowe błędy](#kroki).
+Po usunięciu błędów parsowania sprawdź, czy `quote-screen` pochodzi z `meta-przestaw`.
 
 ---
 

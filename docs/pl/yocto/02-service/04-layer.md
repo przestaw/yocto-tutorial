@@ -1,10 +1,4 @@
-# 4. Własna warstwa: `create-layer` i `layer.conf`
-
-**Cel:** Odszukasz własną warstwę w konfiguracji BitBake.
-
-**Wymaga:** [M1](../01-foundations/milestone.md)
-
-## Kroki
+# M2.01. Własna warstwa: `create-layer` i `layer.conf`
 
 Zacznij z czystym drzewem roboczym. Ten etap włącza `meta-przestaw` w `kas.yml` i wybiera `przestaw-image`. Porównaj go z M1 przed utworzeniem warstwy ćwiczeniowej.
 
@@ -17,7 +11,7 @@ Receptury produktu należą do własnej warstwy.
 Warstwa oddziela twoje zmiany od OE-Core i Poky.
 Aktualizujesz warstwy upstream bez scalania w nich własnych poprawek.
 
-### Tworzenie warstwy przez `bitbake-layers`
+## Tworzenie warstwy przez `bitbake-layers`
 
 Utwórz warstwę próbną, żeby zobaczyć wygenerowane pliki:
 
@@ -35,7 +29,7 @@ Po porównaniu z `meta-przestaw` usuń ją:
 rm -r meta-demo
 ```
 
-### Warstwa `meta-przestaw`
+## Warstwa `meta-przestaw`
 
 `meta-przestaw/conf/layer.conf` w repozytorium:
 
@@ -78,7 +72,8 @@ kas shell kas.yml -c "bitbake-layers show-layers"
 
 Lista zawiera `meta`, `meta-poky`, `meta-yocto-bsp` i `meta-przestaw` z priorytetem 6.
 
-**Dla porównania: Buildroot (pomiń w Yocto).**
+**Buildroot (pomiń w Yocto)**
+
 Rolę warstwy pełni drzewo zewnętrzne (external tree).
 Plik `buildroot-external/external.desc` deklaruje jego nazwę:
 
@@ -88,18 +83,6 @@ name: PRZESTAW
 
 `external.mk` dołącza każdy `package/*/*.mk`, a `Config.in` dodaje menu pakietów.
 Buildroot nie ma priorytetów warstw. Drzewo zewnętrzne nie zastąpi pakietu z samego Buildroota.
-
-## Sprawdzenie
-
-```bash
-kas shell kas.yml -c "bitbake-layers show-layers"
-```
-
-Znajdź meta-przestaw i jej priorytet.
-
-## Pułapki
-
-Samo utworzenie warstwy jej nie aktywuje. [Typowe błędy](../05-release/21-errors.md).
 
 ---
 

@@ -1,10 +1,4 @@
-# 4. Your layer: `create-layer` and `layer.conf`
-
-**Goal:** Locate your layer in BitBake’s search path.
-
-**Requires:** [M1](../01-foundations/milestone.md)
-
-## Steps
+# M2.01. Your layer: `create-layer` and `layer.conf`
 
 Start with a clean checkout. This snapshot enables `meta-przestaw` in `kas.yml` and selects `przestaw-image`. Compare it with M1 before creating the practice layer.
 
@@ -17,7 +11,7 @@ Recipes for your product belong in your own layer.
 A layer keeps your changes apart from OE-Core and Poky.
 You update upstream layers without merging your edits into them.
 
-### Create a layer with `bitbake-layers`
+## Create a layer with `bitbake-layers`
 
 Create a throwaway layer to see the generated files:
 
@@ -35,7 +29,7 @@ Delete it after you compare it with `meta-przestaw`:
 rm -r meta-demo
 ```
 
-### The `meta-przestaw` layer
+## The `meta-przestaw` layer
 
 `meta-przestaw/conf/layer.conf` in the repository:
 
@@ -78,7 +72,8 @@ kas shell kas.yml -c "bitbake-layers show-layers"
 
 The list contains `meta`, `meta-poky`, `meta-yocto-bsp` and `meta-przestaw` with priority 6.
 
-**Buildroot comparison (not a Yocto step).**
+**Buildroot (not a Yocto step)**
+
 An external tree plays the role of a layer.
 `buildroot-external/external.desc` declares its name:
 
@@ -88,18 +83,6 @@ name: PRZESTAW
 
 `external.mk` includes every `package/*/*.mk`, and `Config.in` adds the package menus.
 Buildroot has no layer priorities. One external tree cannot replace a package from Buildroot itself.
-
-## Check
-
-```bash
-kas shell kas.yml -c "bitbake-layers show-layers"
-```
-
-Find meta-przestaw and its priority.
-
-## Pitfalls
-
-Creating a layer does not activate it. [Common errors](../05-release/21-errors.md).
 
 ---
 

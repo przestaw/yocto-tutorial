@@ -1,12 +1,6 @@
-# 7. systemd
+# M2.04. systemd
 
-**Cel:** Włączysz odbiornik przy starcie systemu.
-
-**Wymaga:** [6. Licencje](06-licenses.md)
-
-## Kroki
-
-Odbiornik ma startować przy rozruchu i wracać po awarii.
+Systemd ma uruchamiać odbiornik razem z systemem i wznawiać jego pracę po awarii.
 
 W `kas.yml` wybieramy system inicjalizacji wprost:
 
@@ -91,19 +85,13 @@ Sprawdź usługę w gościu:
 Status pokazuje `active (running)`.
 Dziennik zawiera linię `udp-listener: listening on 239.255.0.1:5000`.
 
-## Sprawdzenie
-
 W QEMU:
 
 ```bash
 systemctl is-enabled udp-listener
 ```
 
-Unit jest włączony.
-
-## Pułapki
-
-Włączona usługa może nie otworzyć gniazda. [Typowe błędy](../05-release/21-errors.md).
+`enabled` oznacza autostart. Jeśli usługa nie otworzyła gniazda, [sprawdź dziennik](../05-release/21-errors.md).
 
 ---
 

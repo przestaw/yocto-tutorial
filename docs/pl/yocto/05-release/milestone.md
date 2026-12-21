@@ -1,10 +1,6 @@
 # M5. Sprawdź wydanie, SBOM i wersję Buildroot
 
-## Co powinno działać
-
-Konsola Yocto ma odmówić logowania na konto root. Dopasuj niepusty dokument SPDX do tego buildu i sprawdź zmiany cen w Buildroocie. Powtórz pozostałe trzy rozruchy z lekcji 20.
-
-## Sprawdzenie
+Konsola Yocto ma odmówić logowania na konto root. Dopasuj niepusty dokument SPDX do tego buildu i sprawdź zmiany cen w Buildroocie. Powtórz pozostałe trzy rozruchy z lekcji M5.04.
 
 ```bash
 kas build kas.yml:kas/trading-standalone.yml:kas/prod.yml
@@ -16,7 +12,7 @@ kas shell kas.yml:kas/trading-standalone.yml:kas/prod.yml -c '
 kas shell kas.yml:kas/trading-standalone.yml:kas/prod.yml -c "runqemu qemux86-64 trading-standalone-image nographic slirp"
 ```
 
-Spróbuj zalogować się jako `root` bez hasła. Wyjdź przez Ctrl-A, X. Następnie uruchom obraz Buildroota z lekcji 20.
+Spróbuj zalogować się jako `root` bez hasła. Wyjdź przez Ctrl-A, X. Następnie uruchom obraz Buildroota z lekcji M5.04.
 
 ```bash
 br-x86_64-screen/images/start-qemu.sh --serial-only -- -m 1024
@@ -29,9 +25,7 @@ systemctl is-active quote-generator udp-listener
 su - operator -c quote-screen
 ```
 
-## Kod
-
-Rozwiązanie: [m5-release](https://github.com/przestaw/yocto-tutorial/tree/m5-release). Przed parsowaniem przygotuj `lab.pem` jak w [lekcji 11](../03-product/11-https.md).
+Rozwiązanie: [m5-release](https://github.com/przestaw/yocto-tutorial/tree/m5-release). Przed parsowaniem przygotuj `lab.pem` jak w [lekcji M3.02](../03-product/11-https.md).
 
 ## Sprawdź się
 

@@ -1,10 +1,4 @@
-# 8. Zależności, `PACKAGECONFIG`, pakiety `-dev` i `-dbg`
-
-**Cel:** Ustalisz, który pakiet dostarcza plik.
-
-**Wymaga:** [7. systemd](07-systemd.md)
-
-## Kroki
+# M2.05. Zależności, `PACKAGECONFIG`, pakiety `-dev` i `-dbg`
 
 Program potrzebuje bibliotek w czasie budowania i w czasie działania.
 W Yocto to dwie osobne listy.
@@ -16,7 +10,7 @@ W Yocto to dwie osobne listy.
 
 Podczas `do_package` BitBake odczytuje wpisy `NEEDED` z plików ELF i dodaje zależności od pakietów z bibliotekami. Nie wywnioskuje stąd, jakie skrypty uruchomisz, które moduły zaimportuje Python ani skąd weźmiesz certyfikaty CA. Te zależności wpisz osobno.
 
-### `PACKAGECONFIG`
+## `PACKAGECONFIG`
 
 `PACKAGECONFIG` włącza i wyłącza opcjonalne funkcje receptury.
 `udp-listener` ma jedną taką funkcję:
@@ -65,7 +59,7 @@ kas shell kas.yml -c "bitbake-getvar -r curl PACKAGECONFIG"
 
 W recepturze `curl_8.19.0.bb` z OE-Core dla Wrynose lista `COMMON_PACKAGECONFIG` zawiera `openssl`. Sprawdź także wartość po rozwinięciu, bo dystrybucja może ją zmienić.
 
-### Pakiety `-dev` i `-dbg`
+## Pakiety `-dev` i `-dbg`
 
 Jedna receptura tworzy kilka pakietów. Dla receptury biblioteki zwykle są to:
 
@@ -98,6 +92,8 @@ kas shell kas.yml -c "oe-pkgdata-util find-path /usr/bin/udp-listener"
 
 <!-- OUTPUT: kas shell kas.yml -c "oe-pkgdata-util find-path /usr/bin/udp-listener" -->
 
+Plik należy do pakietu `udp-listener`.
+
 Polecenia `oe-pkgdata-util` czytają dane pakietów. Najpierw zbuduj recepturę.
 
 Aby dodać symbole debugowania albo nagłówki do obrazu deweloperskiego, użyj funkcji obrazu:
@@ -105,18 +101,6 @@ Aby dodać symbole debugowania albo nagłówki do obrazu deweloperskiego, użyj 
 ```bitbake
 EXTRA_IMAGE_FEATURES += "dbg-pkgs dev-pkgs"
 ```
-
-## Sprawdzenie
-
-```bash
-kas shell kas.yml -c "oe-pkgdata-util find-path /usr/bin/udp-listener"
-```
-
-Plik należy do pakietu udp-listener.
-
-## Pułapki
-
-Przed odczytem danych pakietu zbuduj recepturę. [Typowe błędy](../05-release/21-errors.md).
 
 ---
 

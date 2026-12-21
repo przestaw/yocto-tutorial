@@ -1,10 +1,4 @@
-# 11. Exercise: HTTPS collector with libcurl
-
-**Goal:** Validate the HTTPS feed with your own certificate.
-
-**Requires:** [10. Exercise: generator, FIFO, parser and screen](10-fifo.md)
-
-## Steps
+# M3.02. Exercise: HTTPS collector with libcurl
 
 The standalone image has no generator.
 It fetches quotes from an HTTPS source and writes them to the same FIFO.
@@ -19,7 +13,7 @@ Create the directory:
 mkdir -p meta-przestaw/recipes-trading/quote-collector/files
 ```
 
-Copy the header from [lesson 10](../03-product/10-fifo.md) after every edit, so both build systems see the same implementation. Work from the tutorial root (the directory containing `kas.yml`) in each host terminal. The server and its private key stay in `$HOME/quote-lab`. Only the public certificate goes into the standalone images.
+Copy the header from [lesson M3.01](../03-product/10-fifo.md) after every edit, so both build systems see the same implementation. Work from the tutorial root (the directory containing `kas.yml`) in each host terminal. The server and its private key stay in `$HOME/quote-lab`. Only the public certificate goes into the standalone images.
 
 ```bash
 files=meta-przestaw/recipes-trading/quote-collector/files
@@ -77,7 +71,7 @@ openssl x509 -in "$files/lab.pem" -noout -dates -ext subjectAltName -checkend 86
   python3 "$HOME/quote-lab/feed.py"
 ```
 
-Check the dates and both IP addresses. If less than a day remains, stop the server, repeat the issuance block and restart it. Rebuild and reboot every standalone image you use (Yocto: chapters 12 and 16; Buildroot: [lesson 20](../05-release/20-buildroot.md), `quote-collector-dirclean` first). Compare `sha256sum "$files/lab.pem"` on the host with `sha256sum /etc/quote-lab.pem` in each guest. An old guest still trusts the old certificate.
+Check the dates and both IP addresses. If less than a day remains, stop the server, repeat the issuance block and restart it. Rebuild and reboot every standalone image you use (Yocto: chapters M3.03 and M4.04; Buildroot: [lesson M5.04](../05-release/20-buildroot.md), `quote-collector-dirclean` first). Compare `sha256sum "$files/lab.pem"` on the host with `sha256sum /etc/quote-lab.pem` in each guest. An old guest still trusts the old certificate.
 
 Leave the server running. From another host terminal try the same request twice. The first must fail certificate verification, the second must return a fresh record. A refused connection does not count as a negative TLS test.
 
@@ -87,6 +81,10 @@ curl -fsS --cacert meta-przestaw/recipes-trading/quote-collector/files/lab.pem h
 ```
 
 <!-- OUTPUT: curl -fsS https://localhost:8443/quotes; curl -fsS --cacert .../lab.pem https://localhost:8443/quotes -->
+
+The second request should return a fresh `AAA` quote. If verification still fails, check the server address against the certificate’s SAN.
+
+## The C++ collector
 
 `meta-przestaw/recipes-trading/quote-collector/files/main.cpp`:
 
@@ -237,6 +235,8 @@ kas shell kas.yml -c "bitbake quote-collector && oe-pkgdata-util read-value RDEP
 
 Look for the libcurl package, `ca-certificates` and `trading-common`.
 
+## Run the collector on the host
+
 Create the FIFO before opening the screen. Run this block in the first terminal.
 
 ```bash
@@ -260,18 +260,6 @@ Back in the first terminal, run one command at a time. The system trust store sh
 ```
 
 <!-- OUTPUT: ./build-collector/quote-collector https://localhost:8443/quotes "$files/lab.pem" quotes.fifo -->
-
-## Check
-
-```bash
-curl -fsS --cacert meta-przestaw/recipes-trading/quote-collector/files/lab.pem https://localhost:8443/quotes
-```
-
-With the server running, expect a fresh AAA record.
-
-## Pitfalls
-
-A mismatched SAN fails even with the right trust file. [Common errors](../05-release/21-errors.md).
 
 ---
 

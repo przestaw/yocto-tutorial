@@ -1,12 +1,6 @@
-# 13. Opcja: system plików root tylko do odczytu
+# M4.01. Opcja: system plików root tylko do odczytu
 
-**Cel:** Zachowasz działający potok przy katalogu głównym tylko do odczytu.
-
-**Wymaga:** [M3](../03-product/milestone.md)
-
-## Kroki
-
-Najpierw zapisz pracę na gałęzi ćwiczeniowej. M4 zawiera zmiany w systemie i konfigurację ARM64. Zachowaj certyfikat z lekcji 11.
+Najpierw zapisz pracę na gałęzi ćwiczeniowej. M4 zawiera zmiany w systemie i konfigurację ARM64. Zachowaj certyfikat z lekcji M3.02.
 
 ```bash
 git status --short
@@ -25,7 +19,7 @@ Funkcja obrazu `read-only-rootfs` montuje `/` tylko do odczytu.
 ```
 
 Security Manual podaje, że każdy skrypt poinstalacyjny musi wtedy działać w czasie budowania, a nie przy pierwszym rozruchu.
-Dane czasu działania trafiają do montowań `tmpfs`, takich jak `/run` i `/var/volatile`.
+Podczas pracy system zapisuje dane w katalogach `/run` i `/var/volatile`, zamontowanych jako `tmpfs`.
 Produkt zapisuje tylko do `/run/trading`, który jest `tmpfs`.
 
 Włącz funkcję na jeden build w osobnym pliku kas `kas/read-only.yml`:
@@ -60,22 +54,9 @@ FIFO istnieje, a `quote-screen` działa jak wcześniej.
 
 Użyj konsoli szeregowej i `su`. Przy systemie tylko do odczytu skonfiguruj konta przed rozruchem.
 
-**Dla porównania: Buildroot (pomiń w Yocto).**
+**Buildroot (pomiń w Yocto)**
+
 Wyłącz `BR2_TARGET_GENERIC_REMOUNT_ROOTFS_RW`. Główny system plików zostaje wtedy tylko do odczytu po rozruchu.
-
-## Sprawdzenie
-
-W QEMU:
-
-```bash
-grep ' / ' /proc/mounts && test -p /run/trading/quotes.fifo
-```
-
-Opcje montowania zawierają ro, a potok istnieje.
-
-## Pułapki
-
-Skrypt poinstalacyjny nie może zakładać zapisu przy pierwszym starcie. [Typowe błędy](../05-release/21-errors.md).
 
 ---
 

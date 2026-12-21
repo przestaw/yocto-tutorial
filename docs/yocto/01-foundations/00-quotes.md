@@ -1,10 +1,4 @@
-# 0. Where the quotes come from
-
-**Goal:** Parse a quote and reject stale data.
-
-**Requires:** [Course requirements](../index.md)
-
-## Steps
+# M1.01. Where the quotes come from
 
 A buyer offers 100.01. A seller wants 100.03. How wide is the spread, and when did we last hear from either of them? Start with one line on standard input. All you need for now is Linux and Python 3.10 or newer.
 
@@ -73,7 +67,15 @@ printf 'v1,AAA,100.01,100.03,%s\nbad line\n' "$(date +%s%3N)" |
 
 Check the subtraction: the spread should be 0.02. The second line should be rejected. Try `NaN` instead of the bid. Comparing it with zero alone would miss the error. These floats are for display, not settlement.
 
-Close the terminal. Should the receiver stop? If it kept every quote until you came back, you would spend the first few seconds watching yesterday’s prices. Instead, we drop records while nobody is reading. The next update is enough.
+Now try a quote from the Unix epoch. Timestamps are in milliseconds.
+
+```bash
+printf 'v1,AAA,1,2,0\n' | python3 meta-przestaw/recipes-trading/quote-screen/files/quotes.py
+```
+
+The parser rejects the expired timestamp.
+
+What happens when you close the screen? The receiver keeps running but drops quotes while nobody is reading. When you return, you see the next update instead of a backlog of old prices.
 
 ```text
 trading-screen-image (offline)
@@ -98,17 +100,17 @@ UDP is the User Datagram Protocol.
 A FIFO (first in, first out) is a named pipe in the file system.
 HTTPS is HTTP over TLS (Transport Layer Security).
 
-We will build both images for `qemux86-64` and `qemuarm64` with Yocto Project 6.0 Wrynose (LTS), BitBake 2.18 and kas. Both feeds are under our control. [Lesson 20](../05-release/20-buildroot.md) packages the same sources with Buildroot.
+We will build both images for `qemux86-64` and `qemuarm64` with Yocto Project 6.0 Wrynose (LTS), BitBake 2.18 and kas. Both feeds are under our control. [Lesson M5.04](../05-release/20-buildroot.md) packages the same sources with Buildroot.
 
-### Following the code
+## Following the code
 
 Start at [m1-first-image](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image). For each module you can inspect the finished files or make your own changes on a new branch. Before switching tags, save your edits on that branch and check that `git status --short` is empty. Never overwrite an exercise to get to the next lesson.
 
 Use `git log --reverse --oneline m1-first-image..m2-service` to see how the service was added. Compare any two stages with `git diff m2-service m3-product -- meta-przestaw`.
 
-From M3 on, issue your own certificate as shown in [lesson 11](../03-product/11-https.md) before running BitBake. Keep the private key outside Git.
+From M3 on, issue your own certificate as shown in [lesson M3.02](../03-product/11-https.md) before running BitBake. Keep the private key outside Git.
 
-### Conventions
+## Conventions
 
 - Commands that start with `kas` run on the host in the repository root.
 - Commands inside `kas shell ... -c "..."` run in the BitBake environment.
@@ -116,18 +118,6 @@ From M3 on, issue your own certificate as shown in [lesson 11](../03-product/11-
 
 ![Yocto architecture: layers, recipes, BitBake and image](../img/yocto-architecture.svg)
 
-## Check
-
-```bash
-printf 'v1,AAA,1,2,0\n' | python3 meta-przestaw/recipes-trading/quote-screen/files/quotes.py
-```
-
-The parser rejects the expired timestamp.
-
-## Pitfalls
-
-Use milliseconds, not seconds. [Common errors](../05-release/21-errors.md).
-
 ---
 
-[Previous](index.md) · [Module](index.md) · [Course map](../index.md) · [Next](01-host.md)
+[Previous](index.md) · [Course map](../index.md) · [Next](01-host.md)

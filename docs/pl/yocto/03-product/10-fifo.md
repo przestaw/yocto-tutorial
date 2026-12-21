@@ -1,12 +1,6 @@
-# 10. Ćwiczenie: generator, FIFO, parser i ekran
+# M3.01. Ćwiczenie: generator, FIFO, parser i ekran
 
-**Cel:** Prześlesz notowania z multicastu przez FIFO na ekran.
-
-**Wymaga:** [M2](../02-service/milestone.md)
-
-## Kroki
-
-Ćwiczenia zacznij na nowej gałęzi od M2. Jeśli korzystasz z gotowego M3, przed pierwszym poleceniem BitBake wystaw certyfikat z [lekcji 11](11-https.md).
+Ćwiczenia zacznij na nowej gałęzi od M2. Jeśli korzystasz z gotowego M3, przed pierwszym poleceniem BitBake wystaw certyfikat z [lekcji M3.02](11-https.md).
 
 ```bash
 git switch -c lab-m3 m2-service
@@ -29,7 +23,7 @@ Utwórz katalogi:
 mkdir -p meta-przestaw/recipes-trading/{trading-common,quote-generator,quote-screen}/files
 ```
 
-### 10.1 `trading-common`: grupa i FIFO
+## 1. `trading-common`: grupa i FIFO
 
 systemd-tmpfiles tworzy katalog i FIFO przy każdym rozruchu.
 `/run` to `tmpfs`, więc po każdym rozruchu jest pusty.
@@ -67,7 +61,7 @@ FILES:${PN} += "${nonarch_libdir}/tmpfiles.d"
 `allarch` oznacza pakiet niezależny od architektury procesora.
 Ponowne użycie pakietu na drugiej maszynie zależy jeszcze od zgodności sygnatur zadań.
 
-### 10.2 `quote-generator`
+## 2. `quote-generator`
 
 `meta-przestaw/recipes-trading/quote-generator/files/quote-generator.py`:
 
@@ -165,7 +159,7 @@ kas shell kas.yml -c 'bitbake python3 &&
   done'
 ```
 
-### 10.3 Wyjście do FIFO w `udp-listener`
+## 3. Wyjście do FIFO w `udp-listener`
 
 Zmień istniejące pliki w `meta-przestaw/recipes-apps/udp-listener/files/`.
 
@@ -329,9 +323,9 @@ Dodaj zależność czasu działania do `udp-listener_1.0.bb`:
 RDEPENDS:${PN} += "trading-common"
 ```
 
-### 10.4 `quote-screen`: parser i ekran
+## 4. `quote-screen`: parser i ekran
 
-Zostaw `quotes.py` z pierwszego ćwiczenia. Obok zapisz poniższy plik. Potok bez nadawców zwraca EOF. W Linuksie nieblokujący odczyt kończy się wtedy od razu, więc między próbami usypiamy proces. Otwarty koniec do odczytu pozwala nadawcy wznowić pracę. Odświeżamy ekran nawet wtedy, gdy nie ma nowych bajtów.
+Zostaw `quotes.py` z pierwszego ćwiczenia. Obok zapisz poniższy plik. Potok bez nadawców zwraca EOF. W Linuksie nieblokujący odczyt kończy się wtedy od razu, więc między próbami usypiamy proces. Dopóki czytnik nie zamknie potoku, nadawca może wznowić wysyłanie danych. Odświeżamy ekran nawet wtedy, gdy nie ma nowych bajtów.
 
 `meta-przestaw/recipes-trading/quote-screen/files/quote-screen.py`:
 
@@ -412,7 +406,7 @@ RDEPENDS:${PN} = "python3-core trading-common"
 
 `quote-screen` nie ma unitu systemd. Uruchamia go człowiek po zalogowaniu.
 
-### 10.5 Test na hoście przed buildem
+## 5. Test na hoście przed buildem
 
 ```bash
 cd meta-przestaw/recipes-trading/quote-screen/files
@@ -468,6 +462,14 @@ Terminal odbiornika pokazuje jedną linię `from=... payload="v1,..."` na datagr
 
 Zamknij tylko ekran. Obserwuj wzrost `dropped`, otwórz ekran ponownie i sprawdź `forwarded`. Zatrzymaj generator na ponad 15 sekund. Wiek ofert ma rosnąć, a przy każdym wierszu ma się pojawić `STALE`. Wznów generator, potem uruchom ponownie sam odbiornik. W obu przypadkach ten sam ekran powinien wrócić do pracy. Używaj jednego czytnika, bo dwa podzielą między siebie strumień.
 
+```bash
+test -p quotes.fifo && ls -l quotes.fifo
+```
+
+Pierwszy znak w wyniku `ls` powinien być równy `p`.
+
+Zatrzymaj wszystkie trzy programy przez `Ctrl-C` i usuń `quotes.fifo` oraz `build-host/`.
+
 Zbuduj nowe receptury:
 
 ```bash
@@ -477,23 +479,9 @@ kas shell kas.yml -c "bitbake trading-common quote-generator quote-screen udp-li
 <!-- OUTPUT: kas shell kas.yml -c "bitbake trading-common quote-generator quote-screen udp-listener" (last lines) -->
 
 Build kończy się bez linii `ERROR:`.
-Obrazy powstaną w [lekcji 12](../03-product/12-images.md).
+Obrazy powstaną w [lekcji M3.03](../03-product/12-images.md).
 
-**Dla porównania: Buildroot (pomiń w Yocto).** W [lekcji 20](../05-release/20-buildroot.md) spakujemy te same cztery części.
-
-## Sprawdzenie
-
-```bash
-test -p quotes.fifo && ls -l quotes.fifo
-```
-
-W trakcie próby na hoście plik jest potokiem, a trzy ceny się zmieniają.
-
-Zatrzymaj wszystkie trzy programy przez `Ctrl-C` i usuń `quotes.fifo` oraz `build-host/`.
-
-## Pułapki
-
-Dwa czytniki dzielą strumień. Sprawdź potok przed usunięciem. [Typowe błędy](../05-release/21-errors.md).
+**Buildroot (pomiń w Yocto)** W [lekcji M5.04](../05-release/20-buildroot.md) spakujemy te same cztery części.
 
 ---
 

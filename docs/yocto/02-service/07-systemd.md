@@ -1,10 +1,4 @@
-# 7. systemd
-
-**Goal:** Enable the receiver at boot.
-
-**Requires:** [6. Licenses](06-licenses.md)
-
-## Steps
+# M2.04. systemd
 
 The receiver has to start at boot and restart after a crash.
 
@@ -91,19 +85,13 @@ Check the service in the guest:
 The status shows `active (running)`.
 The journal contains the line `udp-listener: listening on 239.255.0.1:5000`.
 
-## Check
-
 In QEMU:
 
 ```bash
 systemctl is-enabled udp-listener
 ```
 
-The unit is enabled.
-
-## Pitfalls
-
-An enabled unit can still fail to bind. [Common errors](../05-release/21-errors.md).
+`enabled` confirms automatic startup. If the service failed to bind the socket, [check its journal](../05-release/21-errors.md).
 
 ---
 

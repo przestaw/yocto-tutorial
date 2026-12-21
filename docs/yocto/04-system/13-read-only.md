@@ -1,12 +1,6 @@
-# 13. Option: read-only root file system
+# M4.01. Option: read-only root file system
 
-**Goal:** Keep the FIFO writable with a read-only root.
-
-**Requires:** [M3](../03-product/milestone.md)
-
-## Steps
-
-Save your work on your exercise branch first. The M4 snapshot includes the system changes and ARM64 configuration. Keep the certificate from lesson 11.
+Save your work on your exercise branch first. The M4 snapshot includes the system changes and ARM64 configuration. Keep the certificate from lesson M3.02.
 
 ```bash
 git status --short
@@ -60,22 +54,9 @@ The FIFO exists, and `quote-screen` works as before.
 
 Use the serial console and `su`. On a read-only root filesystem, configure accounts before boot.
 
-**Buildroot comparison (not a Yocto step).**
+**Buildroot (not a Yocto step)**
+
 Disable `BR2_TARGET_GENERIC_REMOUNT_ROOTFS_RW`. The root file system then stays read-only after boot.
-
-## Check
-
-In QEMU:
-
-```bash
-grep ' / ' /proc/mounts && test -p /run/trading/quotes.fifo
-```
-
-Root mounts read-only and the FIFO exists.
-
-## Pitfalls
-
-Post-install scripts cannot assume a writable first boot. [Common errors](../05-release/21-errors.md).
 
 ---
 

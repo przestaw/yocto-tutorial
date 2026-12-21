@@ -1,19 +1,15 @@
-# M5.1. Aktualizacja `udp-listener` bez ponownego budowania obrazu
+# M5.09. Aktualizacja `udp-listener` bez ponownego budowania obrazu
 
-**Cel:** Zaktualizujesz odbiornik jednym pakietem IPK i sprawdzisz, czy notowania nadal trafiają na ekran.
+Zachowaj `lab.pem` z [M3.02](../03-product/11-https.md). BitBake parsuje recepturę kolektora także dla obrazu offline.
 
-**Wymaga:** [M5](milestone.md), Yocto 6.0 Wrynose i własnego `lab.pem` z [lekcji 11](../03-product/11-https.md). BitBake parsuje recepturę kolektora również dla ekranu offline.
-
-## Kroki
-
-Na gałęzi `master` znajdziesz [pliki do M5.1](https://github.com/przestaw/yocto-tutorial/tree/m5-1-updates). Najpierw zapisz zmiany z lekcji 17 na własnej gałęzi. Polecenia wykonuj w katalogu głównym repozytorium.
+Na gałęzi `master` znajdziesz [pliki do M5.09](https://github.com/przestaw/yocto-tutorial/tree/m5-1-updates). Najpierw zapisz zmiany z lekcji M5.01 na własnej gałęzi. Polecenia wykonuj w katalogu głównym repozytorium.
 
 ```bash
 git status --short
 git switch --detach m5-1-updates
 ```
 
-### 1. Przygotuj obraz z menedżerem pakietów
+## 1. Przygotuj obraz z menedżerem pakietów
 
 W M5 sprawdzaliśmy obraz standalone z blokadą konta root. Teraz potrzebujemy zapisywalnego obrazu **screen** dla `qemux86-64`, bez `prod.yml` i `read-only.yml`. W pierwotnej konfiguracji ekranu nie włączyliśmy bazy pakietów. Zbuduj obraz bazowy raz. Jeśli masz już obraz z poniższymi ustawieniami, możesz go użyć.
 
@@ -25,7 +21,7 @@ kas build "$base"
 
 `kas/updates.yml` wybiera format `package_ipk`. Dzięki `package-management` w obrazie zostają `opkg` i baza zainstalowanych pakietów. Do pobrania pliku posłuży `curl`. Zobacz [zarządzanie pakietami w działającym systemie](https://docs.yoctoproject.org/6.0/dev-manual/packages.html#using-runtime-package-management).
 
-### 2. Zbuduj aktualizację zamiast obrazu
+## 2. Zbuduj aktualizację zamiast obrazu
 
 W tym samym terminalu hosta dołącz `kas/updates-r1.yml`. Wersja programu (`PV`) pozostaje taka sama: `1.0`. Tylko dla `udp-listener` podnosimy rewizję receptury (`PR`) z `r0` do `r1`. Łatka z katalogu `meta-przestaw/recipes-apps/udp-listener/files/` dodaje `listener-r1` do każdego wpisu o odebranym datagramie. Nie zmienia bajtów zapisywanych do FIFO.
 
@@ -53,7 +49,7 @@ Zanotuj sumę kontrolną. Jeśli `public-ipk` już istnieje, przenieś stary kat
 kas shell "$base" -c "runqemu qemux86-64 trading-screen-image nographic slirp snapshot"
 ```
 
-### 3. Sprawdź stan początkowy i zainstaluj jeden plik
+## 3. Sprawdź stan początkowy i zainstaluj jeden plik
 
 Na konsoli gościa zaloguj się jako `root`. Sprawdź, czy masz wersję `1.0-r0` i świeże wpisy o datagramach bez `listener-r1`. Zapisz sumę kontrolną listy nazw i wersji pozostałych pakietów.
 
@@ -84,7 +80,7 @@ opkg install /run/listener.ipk &&
 systemctl restart udp-listener
 ```
 
-## Sprawdzenie
+## 4. Sprawdź aktualizację i uruchom system ponownie
 
 Poczekaj na kolejne datagramy. W tej samej powłoce gościa wykonaj:
 
@@ -99,10 +95,8 @@ su - operator -c quote-screen
 
 Sprawdź, czy zainstalowana jest wersja `1.0-r1`, sumy dla pozostałych pakietów są identyczne, odbiornik działa, w dzienniku widać oznaczone datagramy, a ceny `AAA`, `BBB` i `CCC` się zmieniają. Wyjdź z ekranu przez Ctrl-C. Zatrzymaj serwer HTTP przez Ctrl-C w jego terminalu, a w gościu wykonaj `poweroff`. Ponownie uruchom gościa tym samym poleceniem `runqemu` i sprawdź `opkg status udp-listener`. Tryb `snapshot` odrzucił aktualizację, więc w obrazie bazowym nadal ma być `1.0-r0`. Wyłącz gościa.
 
-## Pułapki
-
 - Brakuje `opkg` albo wpisu o zainstalowanym odbiorniku? Sprawdź konfigurację obrazu bazowego. Samo zbudowanie IPK nie doda bazy do działającego gościa.
-- Jeśli `opkg` zgłasza brak zależności lub złą architekturę, sprawdź katalog buildu i maszynę. Nie wymuszaj instalacji. Jeśli nie docierają datagramy, sprawdź trasę multicast i generator jak w [lekcji 12](../03-product/12-images.md).
+- Jeśli `opkg` zgłasza brak zależności lub złą architekturę, sprawdź katalog buildu i maszynę. Nie wymuszaj instalacji. Jeśli nie docierają datagramy, sprawdź trasę multicast i generator jak w [lekcji M3.03](../03-product/12-images.md).
 
 Manifest obrazu i SBOM nadal opisują wersję bazową. W ćwiczeniu przesyłamy niepodpisany pakiet przez HTTP i korzystamy z [migawki QEMU](https://docs.yoctoproject.org/6.0/dev-manual/qemu.html). To nie zapewnia weryfikacji pochodzenia pakietu ani wycofania aktualizacji na produkcji.
 

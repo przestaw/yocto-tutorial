@@ -1,10 +1,4 @@
-# 3. Pierwszy obraz: `core-image-minimal` i `runqemu`
-
-**Cel:** Uruchomisz obraz referencyjny na x86-64.
-
-**Wymaga:** [2. Cache pobrań i cache stanu współdzielonego](02-caches.md)
-
-## Kroki
+# M1.04. Pierwszy obraz: `core-image-minimal` i `runqemu`
 
 Zanim dodasz własny kod, sprawdź, czy host, repozytoria i cache działają.
 
@@ -47,21 +41,9 @@ Blok `dev-login` w `kas.yml` włącza puste hasło roota dla QEMU.
 
 <!-- OUTPUT: uname -a; cat /etc/os-release (guest) -->
 
-## Sprawdzenie
-
-W QEMU:
-
-```bash
-uname -m
-```
-
-Architektura gościa to x86_64.
+W wyniku `uname -a` odszukaj `x86_64`.
 
 Aby zatrzymać QEMU, naciśnij `Ctrl-A`, a potem `X`.
-
-## Pułapki
-
-Sprawdzaj w QEMU, nie na hoście. [Typowe błędy](../05-release/21-errors.md).
 
 ---
 

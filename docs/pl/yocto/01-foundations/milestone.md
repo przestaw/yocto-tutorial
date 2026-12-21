@@ -1,10 +1,6 @@
 # M1. Uruchom core-image-minimal w QEMU
 
-## Co powinno działać
-
 Zaloguj się przez konsolę szeregową. Potwierdź x86_64 i odczytaj nazwę dystrybucji.
-
-## Sprawdzenie
 
 ```bash
 kas build --target core-image-minimal kas.yml
@@ -18,8 +14,6 @@ uname -m
 cat /etc/os-release
 poweroff
 ```
-
-## Kod
 
 Rozwiązanie: [m1-first-image](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image).
 

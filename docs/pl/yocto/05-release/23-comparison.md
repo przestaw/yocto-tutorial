@@ -1,6 +1,6 @@
-# 23. Yocto a Buildroot
+# M5.07. Yocto a Buildroot
 
-W lekcji 20 zbudowaliśmy ten sam produkt za pomocą Buildroota zamiast Yocto. Kod aplikacji i wymagania funkcjonalne pozostały takie same. Zmienił się sposób opisywania, budowania i utrzymywania systemu.
+W lekcji M5.04 zbudowaliśmy ten sam produkt za pomocą Buildroota zamiast Yocto. Kod aplikacji i wymagania funkcjonalne pozostały takie same. Zmienił się sposób opisywania, budowania i utrzymywania systemu.
 
 ## Architektura i model pracy
 
@@ -40,11 +40,11 @@ Buildroot traktuje obraz systemu jako jednostkę wdrożeniową. Typowa strategia
 
 Yocto pozwala stosować tę samą strategię, ale może również generować niezależnie instalowane pakiety RPM, DEB lub IPK. Menedżer pakietów w systemie docelowym jest opcjonalny.
 
-Lekcja 25 pokazuje aktualizację `udp-listener` bez wymiany całego obrazu. Takie podejście może być przydatne przy dystrybucji niewielkich aktualizacji aplikacji lub poprawek bezpieczeństwa. Wprowadza jednak dodatkowe obowiązki: kontrolę kompatybilności pakietów, zarządzanie zależnościami, zapewnienie integralności aktualizacji oraz odtwarzanie systemu po awarii.
+Lekcja M5.09 pokazuje aktualizację `udp-listener` bez wymiany całego obrazu. Takie podejście może być przydatne przy dystrybucji niewielkich aktualizacji aplikacji lub poprawek bezpieczeństwa. Wprowadza jednak dodatkowe obowiązki: kontrolę kompatybilności pakietów, zarządzanie zależnościami, zapewnienie integralności aktualizacji oraz odtwarzanie systemu po awarii.
 
 Aktualizacja całego obrazu pozwala uniknąć części tych problemów. Przykładowo schemat partycji A/B umożliwia zachowanie poprzedniego obrazu na potrzeby rollbacku. Żaden z systemów budowania nie zapewnia kompletnej i bezpiecznej infrastruktury OTA przez samo wygenerowanie obrazu lub pakietu.
 
-Długoterminowe utrzymanie wymaga również wiedzy o tym, co zostało dostarczone użytkownikowi. W lekcji 19 poznaliśmy manifesty pakietów, raporty licencji i SBOM w formacie SPDX. Buildroot udostępnia `legal-info` oraz metadane pakietów przez `show-info`.
+Długoterminowe utrzymanie wymaga również wiedzy o tym, co zostało dostarczone użytkownikowi. W lekcji M5.03 poznaliśmy manifesty pakietów, raporty licencji i SBOM w formacie SPDX. Buildroot udostępnia `legal-info` oraz metadane pakietów przez `show-info`.
 
 ## Koszt dostosowania i utrzymania
 

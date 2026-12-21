@@ -1,10 +1,4 @@
-# 0. Skąd się biorą notowania
-
-**Cel:** Odczytasz ofertę i odrzucisz nieaktualne dane.
-
-**Wymaga:** [Wymagania kursu](../index.md)
-
-## Kroki
+# M1.01. Skąd się biorą notowania
 
 Kupujący oferuje 100,01. Sprzedający chce 100,03. Ile wynosi różnica i sprzed ilu sekund jest ta oferta? Zacznijmy od jednej linii na standardowym wejściu. Na razie wystarczą Linux i Python w wersji co najmniej 3.10.
 
@@ -73,7 +67,15 @@ printf 'v1,AAA,100.01,100.03,%s\nbad line\n' "$(date +%s%3N)" |
 
 Sprawdź odejmowanie: spread powinien wynieść 0,02. Parser ma odrzucić drugą linię. Wstaw `NaN` zamiast ceny kupna. Samo porównanie z zerem nie wystarczyłoby do wykrycia błędu. Liczb zmiennoprzecinkowych używamy do wyświetlania cen, nie do rozliczeń.
 
-Zamykasz terminal. Czy odbiornik też powinien się zatrzymać? Gdyby odkładał każdą ofertę do twojego powrotu, po otwarciu ekranu oglądałbyś stare ceny. Gdy nikt nie czyta, pomijamy notowania. Wystarczy następna aktualizacja.
+Teraz podaj znacznik czasu równy zero. Parser liczy czas w milisekundach.
+
+```bash
+printf 'v1,AAA,1,2,0\n' | python3 meta-przestaw/recipes-trading/quote-screen/files/quotes.py
+```
+
+Parser odrzuca przeterminowaną ofertę.
+
+Co się stanie, gdy zamkniesz ekran? Odbiornik działa dalej, ale nie gromadzi notowań. Kiedy wrócisz, zobaczysz najbliższą aktualizację zamiast kolejki starych cen.
 
 ```text
 trading-screen-image (offline)
@@ -98,17 +100,17 @@ UDP to User Datagram Protocol.
 FIFO (first in, first out) to nazwany potok w systemie plików.
 HTTPS to HTTP przez TLS (Transport Layer Security).
 
-Oba obrazy zbudujemy dla `qemux86-64` i `qemuarm64` za pomocą Yocto Project 6.0 Wrynose (LTS), BitBake 2.18 i kas. Oba źródła danych uruchomimy sami. W [lekcji 20](../05-release/20-buildroot.md) spakujemy te same źródła w Buildroocie.
+Oba obrazy zbudujemy dla `qemux86-64` i `qemuarm64` za pomocą Yocto Project 6.0 Wrynose (LTS), BitBake 2.18 i kas. Oba źródła danych uruchomimy sami. W [lekcji M5.04](../05-release/20-buildroot.md) spakujemy te same źródła w Buildroocie.
 
-### Jak korzystać z kodu
+## Jak korzystać z kodu
 
 Zacznij od [m1-first-image](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image). Możesz czytać gotowe pliki albo rozwiązywać ćwiczenia na własnej gałęzi. Przed zmianą taga zapisz zmiany na tej gałęzi i sprawdź, czy `git status --short` nic nie wypisuje. Nie nadpisuj swojej pracy, żeby przejść do kolejnej lekcji.
 
 Polecenie `git log --reverse --oneline m1-first-image..m2-service` pokaże, jak powstała usługa. Zmiany między etapami porównasz przez `git diff m2-service m3-product -- meta-przestaw`.
 
-Od M3 przed uruchomieniem BitBake wystaw własny certyfikat zgodnie z [lekcją 11](../03-product/11-https.md). Klucz prywatny trzymaj poza repozytorium.
+Od M3 przed uruchomieniem BitBake wystaw własny certyfikat zgodnie z [lekcją M3.02](../03-product/11-https.md). Klucz prywatny trzymaj poza repozytorium.
 
-### Konwencje
+## Konwencje
 
 - Polecenia zaczynające się od `kas` uruchamiasz na hoście, w katalogu głównym repozytorium.
 - Polecenia wewnątrz `kas shell ... -c "..."` działają w środowisku BitBake.
@@ -116,18 +118,6 @@ Od M3 przed uruchomieniem BitBake wystaw własny certyfikat zgodnie z [lekcją 1
 
 ![Architektura Yocto: warstwy, receptury, BitBake i obraz](../img/yocto-architecture.svg)
 
-## Sprawdzenie
-
-```bash
-printf 'v1,AAA,1,2,0\n' | python3 meta-przestaw/recipes-trading/quote-screen/files/quotes.py
-```
-
-Parser odrzuca przeterminowaną ofertę.
-
-## Pułapki
-
-Podaj milisekundy, nie sekundy. [Typowe błędy](../05-release/21-errors.md).
-
 ---
 
-[Poprzednia](index.md) · [Moduł](index.md) · [Mapa kursu](../index.md) · [Następna](01-host.md)
+[Poprzednia](index.md) · [Mapa kursu](../index.md) · [Następna](01-host.md)

@@ -2,7 +2,7 @@
 
 [Course map](docs/yocto/index.md) · [Polski](README.pl.md)
 
-Start with [lesson 0](docs/yocto/01-foundations/00-quotes.md). Use the same tags for both languages. From M3, issue a local certificate as in [lesson 11](docs/yocto/03-product/11-https.md). Keep it out of Git.
+Start with [lesson M1.01](docs/yocto/01-foundations/00-quotes.md). Use the same tags for both languages. From M3, issue a local certificate as in [lesson M3.02](docs/yocto/03-product/11-https.md). Keep it out of Git.
 
 ```bash
 kas build kas.yml:kas/trading-screen.yml

@@ -1,10 +1,4 @@
-# 8. Dependencies, `PACKAGECONFIG`, `-dev` and `-dbg` packages
-
-**Goal:** Identify the package that supplies a file.
-
-**Requires:** [7. systemd](07-systemd.md)
-
-## Steps
+# M2.05. Dependencies, `PACKAGECONFIG`, `-dev` and `-dbg` packages
 
 A program needs libraries at build time and at run time.
 In Yocto these are two different lists.
@@ -16,7 +10,7 @@ In Yocto these are two different lists.
 
 During `do_package`, the shared library scanner reads ELF `NEEDED` entries and adds dependencies on their providers. It cannot infer which scripts you start, which modules Python imports or which CA bundle you open. Declare those separately.
 
-### `PACKAGECONFIG`
+## `PACKAGECONFIG`
 
 `PACKAGECONFIG` turns optional features of a recipe on and off.
 `udp-listener` has one feature:
@@ -50,7 +44,7 @@ Add this block to `local_conf_header` in `kas.yml`, run the command again and co
     PACKAGECONFIG:remove:pn-udp-listener = "systemd"
 ```
 
-`PACKAGECONFIG` no longer contains `systemd`, and `DEPENDS` no longer contains `systemd`.
+Neither `PACKAGECONFIG` nor `DEPENDS` now includes `systemd`.
 `bitbake-getvar` also shows the file and line that set each value.
 Remove the block after the exercise.
 
@@ -65,7 +59,7 @@ kas shell kas.yml -c "bitbake-getvar -r curl PACKAGECONFIG"
 
 In OE-Core’s Wrynose `curl_8.19.0.bb`, `COMMON_PACKAGECONFIG` includes `openssl`. Check your resolved value too: a distribution can override it.
 
-### `-dev` and `-dbg` packages
+## `-dev` and `-dbg` packages
 
 One recipe produces several packages. For a library recipe these are typically:
 
@@ -98,6 +92,8 @@ kas shell kas.yml -c "oe-pkgdata-util find-path /usr/bin/udp-listener"
 
 <!-- OUTPUT: kas shell kas.yml -c "oe-pkgdata-util find-path /usr/bin/udp-listener" -->
 
+The file belongs to `udp-listener`.
+
 The `oe-pkgdata-util` commands read package data. Build the recipe first.
 
 To put debug symbols or headers into a development image, use image features:
@@ -105,18 +101,6 @@ To put debug symbols or headers into a development image, use image features:
 ```bitbake
 EXTRA_IMAGE_FEATURES += "dbg-pkgs dev-pkgs"
 ```
-
-## Check
-
-```bash
-kas shell kas.yml -c "oe-pkgdata-util find-path /usr/bin/udp-listener"
-```
-
-The owner is udp-listener.
-
-## Pitfalls
-
-Build the recipe before querying package data. [Common errors](../05-release/21-errors.md).
 
 ---
 

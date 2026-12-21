@@ -1,10 +1,4 @@
-# 17. `devtool`: edit, build and deploy
-
-**Goal:** Identify a workspace build in the guest journal.
-
-**Requires:** [M4](../04-system/milestone.md)
-
-## Steps
+# M5.01. `devtool`: edit, build and deploy
 
 Use a clean checkout of M5. Keep your lab certificate. The production settings apply only when you add `kas/prod.yml`.
 
@@ -37,7 +31,7 @@ bitbake trading-screen-image
 runqemu qemux86-64 trading-screen-image nographic slirp
 ```
 
-## Check
+## Verify the change in QEMU
 
 Look for the edited greeting in this boot’s journal before shutting down.
 
@@ -58,10 +52,6 @@ devtool status
 git -C ../meta-przestaw status --short
 exit
 ```
-
-## Pitfalls
-
-A new kas invocation may regenerate bblayers.conf. [Common errors](../05-release/21-errors.md).
 
 ---
 

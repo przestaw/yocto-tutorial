@@ -1,6 +1,6 @@
-# 23. Yocto vs Buildroot
+# M5.07. Yocto vs Buildroot
 
-In lesson 20, we built the same product using Buildroot instead of Yocto. The application code and functional requirements remained the same. What changed was how we described, built and maintained the system.
+In lesson M5.04, we built the same product using Buildroot instead of Yocto. The application code and functional requirements remained the same. What changed was how we described, built and maintained the system.
 
 ## Architecture and mental model
 
@@ -40,11 +40,11 @@ Buildroot treats the system image as the deployment unit. The conventional updat
 
 Yocto can follow the same strategy, but it can also generate independently installable RPM, DEB or IPK packages. Runtime package management is optional.
 
-Lesson 25 demonstrates updating `udp-listener` without replacing the complete image. This approach can be useful for small application updates or security fixes. It introduces additional responsibilities: package compatibility, dependency management, update integrity and recovery after failure.
+Lesson M5.09 demonstrates updating `udp-listener` without replacing the complete image. This approach can be useful for small application updates or security fixes. It introduces additional responsibilities: package compatibility, dependency management, update integrity and recovery after failure.
 
 Whole-image updates avoid some of these problems. An A/B partition scheme, for example, can retain a previous system image for rollback. Neither build system provides a complete, secure OTA infrastructure simply by producing an image or package.
 
-Long-term maintenance also requires knowing what was shipped. Lesson 19 introduces package manifests, license reports and SPDX SBOMs. Buildroot provides `legal-info` and package metadata through `show-info`.
+Long-term maintenance also requires knowing what was shipped. Lesson M5.03 introduces package manifests, license reports and SPDX SBOMs. Buildroot provides `legal-info` and package metadata through `show-info`.
 
 ## Cost of customization and maintenance
 

@@ -1,10 +1,4 @@
-# 11. Ćwiczenie: kolektor HTTPS z libcurl
-
-**Cel:** Zweryfikujesz źródło HTTPS własnym certyfikatem.
-
-**Wymaga:** [10. Ćwiczenie: generator, FIFO, parser i ekran](10-fifo.md)
-
-## Kroki
+# M3.02. Ćwiczenie: kolektor HTTPS z libcurl
 
 Obraz samodzielny nie ma generatora.
 Pobiera notowania ze źródła HTTPS i zapisuje je do tego samego FIFO.
@@ -19,7 +13,7 @@ Utwórz katalog:
 mkdir -p meta-przestaw/recipes-trading/quote-collector/files
 ```
 
-Po każdej zmianie kopiuj nagłówek z [lekcji 10](../03-product/10-fifo.md), żeby oba systemy budowania widziały tę samą implementację. W każdym terminalu hosta pracuj z katalogu głównego kursu (tego z `kas.yml`). Serwer i klucz prywatny zostają w `$HOME/quote-lab`. Do obrazów standalone trafia tylko certyfikat publiczny.
+Po każdej zmianie kopiuj nagłówek z [lekcji M3.01](../03-product/10-fifo.md), żeby oba systemy budowania widziały tę samą implementację. W każdym terminalu hosta pracuj z katalogu głównego kursu (tego z `kas.yml`). Serwer i klucz prywatny zostają w `$HOME/quote-lab`. Do obrazów standalone trafia tylko certyfikat publiczny.
 
 ```bash
 files=meta-przestaw/recipes-trading/quote-collector/files
@@ -77,9 +71,9 @@ openssl x509 -in "$files/lab.pem" -noout -dates -ext subjectAltName -checkend 86
   python3 "$HOME/quote-lab/feed.py"
 ```
 
-Sprawdź daty i oba adresy IP. Jeśli do wygaśnięcia została mniej niż doba, zatrzymaj serwer, powtórz blok wystawiania certyfikatu i uruchom serwer ponownie. Przebuduj i uruchom każdy używany obraz standalone (Yocto: rozdziały 12 i 16; Buildroot: [lekcja 20](../05-release/20-buildroot.md), najpierw `quote-collector-dirclean`). Porównaj `sha256sum "$files/lab.pem"` na hoście z `sha256sum /etc/quote-lab.pem` w każdym gościu. Stary obraz wciąż ufa poprzedniemu certyfikatowi.
+Sprawdź daty i oba adresy IP. Jeśli do wygaśnięcia została mniej niż doba, zatrzymaj serwer, powtórz blok wystawiania certyfikatu i uruchom serwer ponownie. Przebuduj i uruchom każdy używany obraz standalone (Yocto: rozdziały M3.03 i M4.04; Buildroot: [lekcja M5.04](../05-release/20-buildroot.md), najpierw `quote-collector-dirclean`). Porównaj `sha256sum "$files/lab.pem"` na hoście z `sha256sum /etc/quote-lab.pem` w każdym gościu. Stary obraz wciąż ufa poprzedniemu certyfikatowi.
 
-Zostaw serwer włączony. W drugim terminalu hosta wyślij dwukrotnie to samo żądanie. Pierwsze ma się nie udać z powodu weryfikacji certyfikatu, drugie ma zwrócić świeży rekord. Odmowa połączenia nie zalicza negatywnej próby TLS.
+Zostaw serwer włączony. W drugim terminalu hosta wyślij dwukrotnie to samo żądanie. Pierwsze ma się nie udać z powodu weryfikacji certyfikatu, drugie ma zwrócić świeży rekord. Jeśli serwer odrzuca połączenie, klient nie doszedł jeszcze do weryfikacji certyfikatu.
 
 ```bash
 curl -fsS https://localhost:8443/quotes
@@ -87,6 +81,10 @@ curl -fsS --cacert meta-przestaw/recipes-trading/quote-collector/files/lab.pem h
 ```
 
 <!-- OUTPUT: curl -fsS https://localhost:8443/quotes; curl -fsS --cacert .../lab.pem https://localhost:8443/quotes -->
+
+Drugie żądanie powinno zwrócić aktualne notowanie `AAA`. Jeśli klient nadal odrzuca certyfikat, porównaj adres serwera z polem SAN.
+
+## Kolektor w C++
 
 `meta-przestaw/recipes-trading/quote-collector/files/main.cpp`:
 
@@ -227,7 +225,7 @@ Lista `RDEPENDS` nie zawiera libcurl. BitBake dodaje pakiet biblioteki na podsta
 `ca-certificates` i `trading-common` to dane, a nie biblioteki, więc są wpisane ręcznie.
 `inherit pkgconfig` jest tu dlatego, że moduł CMake `FindCURL` może wywołać `pkg-config`.
 
-Zbuduj recepturę i odczytaj jej zależności czasu działania:
+Zbuduj kolektor i sprawdź, jakich pakietów potrzebuje do działania:
 
 ```bash
 kas shell kas.yml -c "bitbake quote-collector && oe-pkgdata-util read-value RDEPENDS quote-collector"
@@ -236,6 +234,8 @@ kas shell kas.yml -c "bitbake quote-collector && oe-pkgdata-util read-value RDEP
 <!-- OUTPUT: kas shell kas.yml -c "bitbake quote-collector && oe-pkgdata-util read-value RDEPENDS quote-collector" -->
 
 Odszukaj pakiet libcurl, `ca-certificates` i `trading-common`.
+
+## Próba na hoście
 
 Utwórz potok przed uruchomieniem ekranu. W pierwszym terminalu wykonaj:
 
@@ -260,18 +260,6 @@ Wróć do pierwszego terminala. Uruchom najpierw tylko pierwsze polecenie. Syste
 ```
 
 <!-- OUTPUT: ./build-collector/quote-collector https://localhost:8443/quotes "$files/lab.pem" quotes.fifo -->
-
-## Sprawdzenie
-
-```bash
-curl -fsS --cacert meta-przestaw/recipes-trading/quote-collector/files/lab.pem https://localhost:8443/quotes
-```
-
-Przy działającym serwerze oczekuj świeżej oferty AAA.
-
-## Pułapki
-
-Niezgodny SAN spowoduje błąd mimo poprawnego certyfikatu zaufania. [Typowe błędy](../05-release/21-errors.md).
 
 ---
 

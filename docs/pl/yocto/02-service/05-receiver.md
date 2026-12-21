@@ -1,10 +1,4 @@
-# 5. Receptura odbiornika C++
-
-**Cel:** Spakujesz odbiornik z użyciem CMake.
-
-**Wymaga:** [4. Własna warstwa: `create-layer` i `layer.conf`](04-layer.md)
-
-## Kroki
+# M2.02. Receptura odbiornika C++
 
 BitBake nie wie, jak pobrać, zbudować i zainstalować `udp-listener`.
 Te informacje daje receptura.
@@ -58,7 +52,7 @@ do_install:append() {
 | `inherit cmake` | Dodaje kroki `do_configure`, `do_compile` i `do_install` dla CMake. |
 | `inherit pkgconfig` | Dodaje `pkg-config` dla celu. Od 6.0 receptury, które wołają `pkg-config`, potrzebują tej klasy. |
 | `inherit systemd` | Włącza w pakiecie unit z `SYSTEMD_SERVICE`. |
-| `inherit useradd` | Tworzy użytkownika systemowego przy instalacji. Zobacz [lekcję 9](../02-service/09-users.md). |
+| `inherit useradd` | Tworzy użytkownika systemowego przy instalacji. Zobacz [lekcję M2.06](../02-service/09-users.md). |
 | `do_install:append` | Działa po `do_install` z klasy `cmake`. |
 
 `CMakeLists.txt` używa `GNUInstallDirs` i instaluje program do `${CMAKE_INSTALL_BINDIR}`.
@@ -119,7 +113,8 @@ kas shell kas.yml -c "bitbake-getvar -r udp-listener --value WORKDIR"
 
 Pliki `temp/log.do_compile` i `temp/run.do_compile` w tym katalogu pokazują dokładne polecenia kompilacji.
 
-**Dla porównania: Buildroot (pomiń w Yocto).**
+**Buildroot (pomiń w Yocto)**
+
 `buildroot-external/package/udp-listener/udp-listener.mk` buduje ten sam katalog `files/`:
 
 ```make
@@ -151,18 +146,6 @@ $(eval $(cmake-package))
 `$(eval $(cmake-package))` pełni rolę `inherit cmake`.
 Buildroot instaluje pliki wprost do jednego wspólnego katalogu `output/target/`.
 Yocto instaluje każdą recepturę do osobnego `${D}`, a potem dzieli pliki na pakiety.
-
-## Sprawdzenie
-
-```bash
-kas shell kas.yml -c "oe-pkgdata-util list-pkg-files udp-listener"
-```
-
-Pakiet zawiera /usr/bin/udp-listener.
-
-## Pułapki
-
-Udana kompilacja nie instaluje programu. [Typowe błędy](../05-release/21-errors.md).
 
 ---
 

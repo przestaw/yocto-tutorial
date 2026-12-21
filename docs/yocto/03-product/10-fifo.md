@@ -1,12 +1,6 @@
-# 10. Exercise: generator, FIFO, parser and screen
+# M3.01. Exercise: generator, FIFO, parser and screen
 
-**Goal:** Send multicast quotes through a FIFO to the screen.
-
-**Requires:** [M2](../02-service/milestone.md)
-
-## Steps
-
-For the exercises, start on a new branch from M2. If you prefer the complete M3 code, first issue the certificate from [lesson 11](11-https.md) before any BitBake command.
+For the exercises, start on a new branch from M2. If you prefer the complete M3 code, first issue the certificate from [lesson M3.02](11-https.md) before any BitBake command.
 
 ```bash
 git switch -c lab-m3 m2-service
@@ -29,7 +23,7 @@ Create the directories:
 mkdir -p meta-przestaw/recipes-trading/{trading-common,quote-generator,quote-screen}/files
 ```
 
-### 10.1 `trading-common`: group and FIFO
+## 1. `trading-common`: group and FIFO
 
 systemd-tmpfiles creates the directory and the FIFO at every boot.
 `/run` is a `tmpfs`, so it is empty after each boot.
@@ -67,7 +61,7 @@ FILES:${PN} += "${nonarch_libdir}/tmpfiles.d"
 `allarch` marks the package as independent of the CPU architecture.
 Reuse across machines still depends on matching task signatures.
 
-### 10.2 `quote-generator`
+## 2. `quote-generator`
 
 `meta-przestaw/recipes-trading/quote-generator/files/quote-generator.py`:
 
@@ -165,7 +159,7 @@ kas shell kas.yml -c 'bitbake python3 &&
   done'
 ```
 
-### 10.3 FIFO output in `udp-listener`
+## 3. FIFO output in `udp-listener`
 
 Change the existing files in `meta-przestaw/recipes-apps/udp-listener/files/`.
 
@@ -329,7 +323,7 @@ Add the run-time dependency to `udp-listener_1.0.bb`:
 RDEPENDS:${PN} += "trading-common"
 ```
 
-### 10.4 `quote-screen`: parser and screen
+## 4. `quote-screen`: parser and screen
 
 Keep `quotes.py` from the first exercise. Save the following file next to it. A pipe with no writers returns EOF. On Linux a nonblocking read then returns immediately, so we sleep between polls. Keeping the read end open lets either writer restart. Redraw even if no bytes arrive.
 
@@ -412,7 +406,7 @@ RDEPENDS:${PN} = "python3-core trading-common"
 
 `quote-screen` has no systemd unit. A person starts it after login.
 
-### 10.5 Test on the host before the build
+## 5. Test on the host before the build
 
 ```bash
 cd meta-przestaw/recipes-trading/quote-screen/files
@@ -468,6 +462,14 @@ The receiver terminal shows one `from=... payload="v1,..."` line per datagram.
 
 Stop only the screen. Watch `dropped` rise, reopen it and check `forwarded`. Stop the generator for more than 15 seconds. The age should keep increasing and the rows should turn `STALE`. Restart the generator, then restart just the listener. The same screen should recover both times. Run only one reader: two readers divide the stream.
 
+```bash
+test -p quotes.fifo && ls -l quotes.fifo
+```
+
+The first character of the listing should be `p`.
+
+Stop all three with `Ctrl-C` and delete `quotes.fifo` and `build-host/`.
+
 Build the new recipes:
 
 ```bash
@@ -477,23 +479,9 @@ kas shell kas.yml -c "bitbake trading-common quote-generator quote-screen udp-li
 <!-- OUTPUT: kas shell kas.yml -c "bitbake trading-common quote-generator quote-screen udp-listener" (last lines) -->
 
 The build ends without `ERROR:` lines.
-The images come in [lesson 12](../03-product/12-images.md).
+The images come in [lesson M3.03](../03-product/12-images.md).
 
-**Buildroot comparison (not a Yocto step).** [Lesson 20](../05-release/20-buildroot.md) packages the same four parts.
-
-## Check
-
-```bash
-test -p quotes.fifo && ls -l quotes.fifo
-```
-
-During the host test, the path is a pipe and all three prices update.
-
-Stop all three with `Ctrl-C` and delete `quotes.fifo` and `build-host/`.
-
-## Pitfalls
-
-Two readers split the stream. Check before cleanup. [Common errors](../05-release/21-errors.md).
+**Buildroot (not a Yocto step)** [Lesson M5.04](../05-release/20-buildroot.md) packages the same four parts.
 
 ---
 

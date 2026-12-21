@@ -1,10 +1,6 @@
 # M3. Display quotes from both feeds
 
-## Acceptance criteria
-
-Expect changing AAA, BBB and CCC over multicast and fresh AAA over HTTPS. Start the host server from lesson 11 before the second boot. Exit each screen with Ctrl-C.
-
-## Verification
+Expect changing AAA, BBB and CCC over multicast and fresh AAA over HTTPS. Start the host server from lesson M3.02 before the second boot. Exit each screen with Ctrl-C.
 
 ```bash
 kas build kas.yml:kas/trading-screen.yml
@@ -36,9 +32,7 @@ test -p /run/trading/quotes.fifo && su - operator -c quote-screen
 poweroff
 ```
 
-## Code
-
-Solution: [m3-product](https://github.com/przestaw/yocto-tutorial/tree/m3-product). Prepare `lab.pem` as in [lesson 11](../03-product/11-https.md) before parsing.
+Solution: [m3-product](https://github.com/przestaw/yocto-tutorial/tree/m3-product). Prepare `lab.pem` as in [lesson M3.02](../03-product/11-https.md) before parsing.
 
 ## Check yourself
 

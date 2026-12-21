@@ -1,10 +1,6 @@
 # M1. Boot core-image-minimal in QEMU
 
-## Acceptance criteria
-
 Log in on the serial console. Confirm x86_64 and read the distribution name.
-
-## Verification
 
 ```bash
 kas build --target core-image-minimal kas.yml
@@ -18,8 +14,6 @@ uname -m
 cat /etc/os-release
 poweroff
 ```
-
-## Code
 
 Solution: [m1-first-image](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image).
 

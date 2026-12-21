@@ -1,10 +1,4 @@
-# 17. `devtool`: edycja, build i wdrożenie
-
-**Cel:** Rozpoznasz wersję z katalogu roboczego w dzienniku gościa.
-
-**Wymaga:** [M4](../04-system/milestone.md)
-
-## Kroki
+# M5.01. `devtool`: edycja, build i wdrożenie
 
 Zacznij od czystej wersji M5. Zachowaj certyfikat z laboratorium. Ustawienia produkcyjne obowiązują dopiero po dodaniu `kas/prod.yml`.
 
@@ -37,7 +31,7 @@ bitbake trading-screen-image
 runqemu qemux86-64 trading-screen-image nographic slirp
 ```
 
-## Sprawdzenie
+## Zmiana w dzienniku QEMU
 
 Przed wyłączeniem maszyny odszukaj zmieniony komunikat w dzienniku bieżącego rozruchu.
 
@@ -58,10 +52,6 @@ devtool status
 git -C ../meta-przestaw status --short
 exit
 ```
-
-## Pułapki
-
-Ponowne uruchomienie kas może odtworzyć bblayers.conf. [Typowe błędy](../05-release/21-errors.md).
 
 ---
 

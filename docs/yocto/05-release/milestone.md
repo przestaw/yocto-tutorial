@@ -1,10 +1,6 @@
 # M5. Check the release, SBOM and Buildroot port
 
-## Acceptance criteria
-
-Root login must fail on the Yocto console. Match a nonempty SPDX document to this build, then check changing prices on Buildroot. Repeat the other three Buildroot boots from lesson 20.
-
-## Verification
+Root login must fail on the Yocto console. Match a nonempty SPDX document to this build, then check changing prices on Buildroot. Repeat the other three Buildroot boots from lesson M5.04.
 
 ```bash
 kas build kas.yml:kas/trading-standalone.yml:kas/prod.yml
@@ -16,7 +12,7 @@ kas shell kas.yml:kas/trading-standalone.yml:kas/prod.yml -c '
 kas shell kas.yml:kas/trading-standalone.yml:kas/prod.yml -c "runqemu qemux86-64 trading-standalone-image nographic slirp"
 ```
 
-Try `root` with a blank password. Exit with Ctrl-A, X. Then boot the Buildroot image from lesson 20.
+Try `root` with a blank password. Exit with Ctrl-A, X. Then boot the Buildroot image from lesson M5.04.
 
 ```bash
 br-x86_64-screen/images/start-qemu.sh --serial-only -- -m 1024
@@ -29,9 +25,7 @@ systemctl is-active quote-generator udp-listener
 su - operator -c quote-screen
 ```
 
-## Code
-
-Solution: [m5-release](https://github.com/przestaw/yocto-tutorial/tree/m5-release). Prepare `lab.pem` as in [lesson 11](../03-product/11-https.md) before parsing.
+Solution: [m5-release](https://github.com/przestaw/yocto-tutorial/tree/m5-release). Prepare `lab.pem` as in [lesson M3.02](../03-product/11-https.md) before parsing.
 
 ## Check yourself
 

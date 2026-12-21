@@ -1,15 +1,6 @@
-# 15. Fragment konfiguracji kernela `.cfg`
+# M4.03. Fragment konfiguracji kernela `.cfg`
 
-**Cel:** Sprawdzisz opcje w końcowej konfiguracji kernela.
-
-**Wymaga:** [14. Zmiana receptury z innej warstwy: `.bbappend`](14-append.md)
-
-## Kroki
-
-W M4 plik `kas.yml` ustawia `OVERRIDES:append = ":przestaw"`. Bez tego ustawienia rozszerzenie nie zmienia innych buildów.
-
-Odbiornik wymaga obsługi multicastu w kernelu.
-Dodajesz opcje kernela bez kopiowania całej jego konfiguracji.
+Odbiornik potrzebuje obsługi multicastu. Tak jak w [M4.02](14-append.md), użyj `:przestaw`. Dołącz tylko potrzebne opcje zamiast kopiować całą konfigurację kernela.
 
 `meta-przestaw/recipes-kernel/linux/linux-yocto_%.bbappend`:
 
@@ -26,7 +17,7 @@ CONFIG_IP_MULTICAST=y
 CONFIG_IP_MROUTE=y
 ```
 
-Najpierw wykonaj `kas shell kas.yml -c "bitbake-getvar -r virtual/kernel --value PN"`. Jeśli dostawcą nie jest `linux-yocto`, ten plik nie dotyczy twojego kernela. W [lekcji 16](../04-system/16-arm64.md) powtórz próbę z `kas-qemuarm64.yml`.
+Najpierw wykonaj `kas shell kas.yml -c "bitbake-getvar -r virtual/kernel --value PN"`. Jeśli dostawcą nie jest `linux-yocto`, ten plik nie dotyczy twojego kernela. W [lekcji M4.04](../04-system/16-arm64.md) powtórz próbę z `kas-qemuarm64.yml`.
 
 Sprawdź, czy opcje trafiły do końcowej konfiguracji:
 
@@ -48,20 +39,9 @@ kas shell kas.yml -c 'grep -E "CONFIG_IP_(MULTICAST|MROUTE)=" "$(bitbake-getvar 
 
 Obie linie kończą się na `=y`.
 
-**Dla porównania: Buildroot (pomiń w Yocto).**
-`BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES` przyjmuje ten sam plik `multicast.cfg`. Zobacz [lekcję 20](../05-release/20-buildroot.md).
+**Buildroot (pomiń w Yocto)**
 
-## Sprawdzenie
-
-```bash
-kas shell kas.yml -c 'grep "^CONFIG_IP_MULTICAST=y" "$(bitbake-getvar -r linux-yocto --value B)/.config"'
-```
-
-Obsługa multicastu jest wbudowana.
-
-## Pułapki
-
-Sam fragment nie dowodzi, że opcja trafiła do kernela. [Typowe błędy](../05-release/21-errors.md).
+`BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES` przyjmuje ten sam plik `multicast.cfg`. Zobacz [lekcję M5.04](../05-release/20-buildroot.md).
 
 ---
 

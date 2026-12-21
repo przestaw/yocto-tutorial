@@ -1,12 +1,6 @@
-# 18. SDK for application developers
+# M5.02. SDK for application developers
 
-**Goal:** Cross-compile the collector outside BitBake.
-
-**Requires:** [17. `devtool`: edit, build and deploy](17-devtool.md)
-
-## Steps
-
-An application developer wants to build `quote-collector` with the same compiler and libraries as the image.
+How do you build `quote-collector` outside BitBake with the same compiler and libraries used for the image?
 That person does not run BitBake.
 
 The SDK (software development kit) is a self-installing script.
@@ -42,19 +36,7 @@ file build-sdk-arm64/quote-collector
 
 <!-- OUTPUT: file build-sdk-arm64/quote-collector -->
 
-Check for an AArch64 ELF and libcurl paths under the target sysroot. If the toolchain file is missing, add `TOOLCHAIN_HOST_TASK:append = " nativesdk-cmake"` to the SDK configuration. If headers are missing, use the package from [lesson 8](../02-service/08-packages.md) in `TOOLCHAIN_TARGET_TASK:append`. Regenerate and reinstall the SDK before retrying in a clean build directory.
-
-## Check
-
-```bash
-file build-sdk-arm64/quote-collector
-```
-
-Check for AArch64 ELF.
-
-## Pitfalls
-
-Do not reuse a native CMake cache. [Common errors](../05-release/21-errors.md).
+Check for an AArch64 ELF and libcurl paths under the target sysroot. If the toolchain file is missing, add `TOOLCHAIN_HOST_TASK:append = " nativesdk-cmake"` to the SDK configuration. If headers are missing, use the package from [lesson M2.05](../02-service/08-packages.md) in `TOOLCHAIN_TARGET_TASK:append`. Regenerate and reinstall the SDK before retrying in a clean build directory.
 
 ---
 

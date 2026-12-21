@@ -1,10 +1,4 @@
-# 1. Host requirements
-
-**Goal:** Prepare Ubuntu and validate the kas configuration.
-
-**Requires:** [0. Where the quotes come from](00-quotes.md)
-
-## Steps
+# M1.02. Host requirements
 
 Yocto builds the cross toolchain, host tools and the target system from source.
 The host needs disk space, memory and a fixed set of packages.
@@ -36,9 +30,11 @@ kas --version
 
 <!-- OUTPUT: kas --version -->
 
+In each new terminal, run `. ~/.venvs/kas/bin/activate`.
+
 The project uses kas configuration format 14. Check the merged configuration before fetching sources.
 
-### Poky in 6.0
+## Poky in 6.0
 
 Poky is the reference distribution of the Yocto Project.
 Since 6.0 it is not a single `poky` Git repository.
@@ -80,19 +76,13 @@ repos:
 
 kas clones these repositories into `layers/` and generates `build/conf/local.conf` and `build/conf/bblayers.conf`.
 
-CMake knows how to build one executable. BitBake schedules work across recipes, including the cross compiler and the libraries that CMake will discover. `MACHINE` selects the board and kernel settings. `DISTRO` sets policy such as the init system. The image chooses what ships. The branches above move: save the resolved revisions with `kas dump --resolve-refs kas.yml` before comparing two builds.
-
-## Check
+CMake knows how to build one executable. BitBake schedules work across recipes, including the cross compiler and the libraries that CMake will discover. `MACHINE` selects the board and kernel settings. `DISTRO` sets policy such as the init system. The image recipe selects the packages to install. The branches above move: save the resolved revisions with `kas dump --resolve-refs kas.yml` before comparing two builds.
 
 ```bash
 kas dump kas.yml
 ```
 
-Find qemux86-64 and all three upstream repositories.
-
-## Pitfalls
-
-Activate the virtual environment in each terminal. [Common errors](../05-release/21-errors.md).
+Look for `qemux86-64` and all three upstream repositories.
 
 ---
 

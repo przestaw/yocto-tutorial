@@ -1,10 +1,4 @@
-# 1. Wymagania hosta
-
-**Cel:** Przygotujesz Ubuntu i sprawdzisz konfigurację kas.
-
-**Wymaga:** [0. Skąd się biorą notowania](00-quotes.md)
-
-## Kroki
+# M1.02. Wymagania hosta
 
 Yocto buduje ze źródeł cross-toolchain, narzędzia hosta i system docelowy.
 Host potrzebuje miejsca na dysku, pamięci i określonego zestawu pakietów.
@@ -36,9 +30,11 @@ kas --version
 
 <!-- OUTPUT: kas --version -->
 
+W każdym nowym terminalu wykonaj `. ~/.venvs/kas/bin/activate`.
+
 Projekt używa formatu konfiguracji kas 14. Przed pobraniem źródeł sprawdź scaloną konfigurację.
 
-### Poky w 6.0
+## Poky w 6.0
 
 Poky to referencyjna dystrybucja Yocto Project.
 Od wersji 6.0 nie jest jednym repozytorium Git `poky`.
@@ -80,19 +76,13 @@ repos:
 
 kas klonuje je do `layers/` i generuje `build/conf/local.conf` oraz `build/conf/bblayers.conf`.
 
-CMake wie, jak zbudować program. BitBake ustala kolejność zadań z wielu receptur, w tym budowy kompilatora skrośnego i bibliotek, które później znajdzie CMake. `MACHINE` wybiera płytę i ustawienia kernela. `DISTRO` określa m.in. system inicjalizacji. Obraz wybiera pakiety dla urządzenia. Gałęzie powyżej się zmieniają. Przed porównaniem buildów zapisz rewizje za pomocą `kas dump --resolve-refs kas.yml`.
-
-## Sprawdzenie
+CMake wie, jak zbudować program. BitBake ustala kolejność zadań z wielu receptur, w tym budowy kompilatora skrośnego i bibliotek, które później znajdzie CMake. `MACHINE` wybiera płytę i ustawienia kernela. `DISTRO` określa m.in. system inicjalizacji. W recepturze obrazu określasz, które pakiety zainstalować na urządzeniu. Gałęzie powyżej się zmieniają. Przed porównaniem buildów zapisz rewizje za pomocą `kas dump --resolve-refs kas.yml`.
 
 ```bash
 kas dump kas.yml
 ```
 
-Znajdź qemux86-64 i trzy repozytoria zewnętrzne.
-
-## Pułapki
-
-Włącz środowisko wirtualne w każdym terminalu. [Typowe błędy](../05-release/21-errors.md).
+W konfiguracji powinny być `qemux86-64` i trzy zewnętrzne repozytoria.
 
 ---
 

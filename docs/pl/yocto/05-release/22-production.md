@@ -1,10 +1,4 @@
-# 22. Konfiguracja deweloperska i produkcyjna
-
-**Cel:** Usuniesz ustawienia logowania z laboratorium przed wydaniem.
-
-**Wymaga:** [21. Typowe błędy](21-errors.md)
-
-## Kroki
+# M5.06. Konfiguracja deweloperska i produkcyjna
 
 W laboratorium logujesz się jako root bez hasła. W wydaniu usuń funkcje deweloperskie po rozwinięciu zmiennych i zablokuj hasło roota. Użyj osobnego pliku `kas/prod.yml`. W tym ćwiczeniu nie konfigurujesz zdalnej administracji.
 
@@ -24,19 +18,7 @@ kas build kas.yml:kas/trading-standalone.yml:kas/prod.yml
 kas shell kas.yml:kas/trading-standalone.yml:kas/prod.yml -c "runqemu qemux86-64 trading-standalone-image nographic slirp"
 ```
 
-Przed budowaniem sprawdź końcową listę funkcji. Na konsoli szeregowej wpisz `root` i podaj puste hasło. Jeśli otworzy się powłoka, odrzuć obraz. Zakończ QEMU przez Ctrl-A, X.
-
-## Sprawdzenie
-
-```bash
-kas shell kas.yml:kas/trading-standalone.yml:kas/prod.yml -c "bitbake-getvar -r trading-standalone-image --value IMAGE_FEATURES"
-```
-
-Na liście nie powinno być żadnej z pięciu usuniętych funkcji.
-
-## Pułapki
-
-Sprawdź gotowy obraz, nie tylko YAML. [Typowe błędy](../05-release/21-errors.md).
+Przed budowaniem sprawdź, czy z `IMAGE_FEATURES` zniknęło wszystkich pięć funkcji. Na konsoli szeregowej wpisz `root` i podaj puste hasło. Jeśli otworzy się powłoka, odrzuć obraz. Zakończ QEMU przez Ctrl-A, X.
 
 ---
 

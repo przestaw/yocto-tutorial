@@ -1,10 +1,4 @@
-# 22. Development and production configuration
-
-**Goal:** Remove lab login settings from the release.
-
-**Requires:** [21. Common errors](21-errors.md)
-
-## Steps
+# M5.06. Development and production configuration
 
 The lab allows a passwordless root login. For the release, remove the development features after expansion and lock the root password. Use a separate file, `kas/prod.yml`. This exercise does not provision remote administration.
 
@@ -24,19 +18,7 @@ kas build kas.yml:kas/trading-standalone.yml:kas/prod.yml
 kas shell kas.yml:kas/trading-standalone.yml:kas/prod.yml -c "runqemu qemux86-64 trading-standalone-image nographic slirp"
 ```
 
-Check the effective features before building. At the serial console try `root` with an empty password. Reject the image if a shell opens. Exit QEMU with Ctrl-A, X.
-
-## Check
-
-```bash
-kas shell kas.yml:kas/trading-standalone.yml:kas/prod.yml -c "bitbake-getvar -r trading-standalone-image --value IMAGE_FEATURES"
-```
-
-None of the five removed features should remain.
-
-## Pitfalls
-
-Check the final image, not just the YAML. [Common errors](../05-release/21-errors.md).
+Before building, confirm that all five features are absent from `IMAGE_FEATURES`. At the serial console try `root` with an empty password. Reject the image if a shell opens. Exit QEMU with Ctrl-A, X.
 
 ---
 

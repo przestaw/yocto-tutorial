@@ -1,18 +1,12 @@
-# 21. Common errors
-
-**Goal:** Distinguish an inactive layer from a missing recipe.
-
-**Requires:** [20. The same product in Buildroot](20-buildroot.md)
-
-## Steps
+# M5.05. Common errors
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `Layer ... is not compatible with the core layer` | `LAYERSERIES_COMPAT` does not name the current release series. | Set `LAYERSERIES_COMPAT_przestaw = "wrynose"`. |
 | `Nothing PROVIDES 'quote-screen'` | The recipe is outside the `BBFILES` pattern or the layer is not active. | Check the path `recipes-*/*/*.bb` and `bitbake-layers show-layers`. |
-| `Unable to get checksum for quote-collector SRC_URI entry lab.pem: file could not be found` | A `file://` entry points to a missing file. BitBake checks it while parsing, so every build stops, not only this recipe. | Issue `lab.pem` as in [lesson 11](../03-product/11-https.md). Do not commit it. |
+| `Unable to get checksum for quote-collector SRC_URI entry lab.pem: file could not be found` | A `file://` entry points to a missing file. BitBake checks it while parsing, so every build stops, not only this recipe. | Issue `lab.pem` as in [lesson M3.02](../03-product/11-https.md). Do not commit it. |
 | `LIC_FILES_CHKSUM points to an invalid file` or a checksum mismatch | Wrong path or MD5 in `LIC_FILES_CHKSUM`. | Compute `md5sum` of the file again. Read the license text before you update the value. |
-| `QA Issue: ... installed but not shipped` | `do_install` writes a file that no package lists in `FILES`. | Add the path to `FILES:${PN}`, for example `tmpfiles.d` in [lesson 10](../03-product/10-fifo.md). |
+| `QA Issue: ... installed but not shipped` | `do_install` writes a file that no package lists in `FILES`. | Add the path to `FILES:${PN}`, for example `tmpfiles.d` in [lesson M3.01](../03-product/10-fifo.md). |
 | `QA Issue: ... dev-so` or `-dev` content in `${PN}` | A `.so` link lands in the main package. | Install only the versioned library in `${PN}`. Leave the `.so` link to `${PN}-dev`. |
 | CMake cannot find `libsystemd` or `libcurl` | The library is missing from `DEPENDS`, or `pkg-config` is missing. | Add the recipe to `DEPENDS` and `inherit pkgconfig`. |
 | The service does not start, `status=217/USER` | The user from `User=` does not exist. | Check `USERADD_PARAM` and `USERADD_PACKAGES`. |
@@ -25,17 +19,11 @@
 | A task runs again without a visible change | A signature input changed. | Run `bitbake-diffsigs -t <recipe> <task>`. |
 | Disk full during the build | The build directory and caches outgrow the disk. | Add `INHERIT += "rm_work"`. Clean old objects in `SSTATE_DIR`. |
 
-## Check
-
 ```bash
 kas shell kas.yml -c "bitbake-layers show-recipes quote-screen"
 ```
 
-Find quote-screen in the product layer.
-
-## Pitfalls
-
-Resolve parse errors before checking package contents. [Common errors](#steps).
+After fixing parse errors, check that `meta-przestaw` supplies `quote-screen`.
 
 ---
 

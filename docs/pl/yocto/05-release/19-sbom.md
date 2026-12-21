@@ -1,10 +1,4 @@
-# 19. Manifesty, raporty licencji i SBOM
-
-**Cel:** Powiążesz listę pakietów i raport SPDX z obrazem.
-
-**Wymaga:** [18. SDK dla programistów aplikacji](18-sdk.md)
-
-## Kroki
+# M5.03. Manifesty, raporty licencji i SBOM
 
 Musisz wiedzieć dokładnie, co jest w obrazie: pakiety, wersje i licencje.
 O tę listę pyta klient albo audytor.
@@ -52,7 +46,13 @@ done
 
 Oba obrazy wymagają `quote-screen` i `trading-common`. Tylko `screen` potrzebuje `udp-listener` i `quote-generator`. Tylko `standalone` potrzebuje `quote-collector`.
 
-### Zmiany między buildami: `buildhistory`
+```bash
+find build/tmp/deploy/images -name 'trading-*.spdx.json'
+```
+
+Dopasuj raport do bieżącego obrazu i maszyny. W katalogu mogą pozostać starsze raporty.
+
+## Zmiany między buildami: `buildhistory`
 
 `buildhistory` zapisuje zawartość obrazu w repozytorium Git po każdym buildzie.
 Dodaj go do `local_conf_header`:
@@ -74,21 +74,10 @@ kas shell kas.yml:kas/trading-screen.yml -c "buildhistory-diff"
 
 Wynik wymienia dodane i usunięte pakiety oraz zmiany ich rozmiaru albo wersji.
 
-**Dla porównania: Buildroot (pomiń w Yocto).**
+**Buildroot (pomiń w Yocto)**
+
 `make legal-info` zapisuje w `output/legal-info/` manifest, teksty licencji i archiwa źródeł.
 `make show-info` wypisuje dane pakietów w formacie JSON.
-
-## Sprawdzenie
-
-```bash
-find build/tmp/deploy/images -name 'trading-*.spdx.json'
-```
-
-Znajdź raport dla wybranej maszyny i obrazu.
-
-## Pułapki
-
-Po przebudowie może zostać stary raport. [Typowe błędy](../05-release/21-errors.md).
 
 ---
 

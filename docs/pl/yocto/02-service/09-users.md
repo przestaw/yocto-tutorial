@@ -1,17 +1,11 @@
-# 9. Usługi bez roota
+# M2.06. Usługi bez roota
 
-**Cel:** Sprawdzisz tożsamość działającego odbiornika.
-
-**Wymaga:** [8. Zależności, `PACKAGECONFIG`, pakiety `-dev` i `-dbg`](08-packages.md)
-
-## Kroki
-
-Usługa czyta dane z sieci. Gdy działa jako root, błąd w niej odsłania cały system.
+Odbiornik przetwarza dane z sieci. Nie potrzebuje do tego uprawnień roota.
 Obraz potrzebuje też konta, na które człowiek loguje się bez roota.
 
 Repozytorium tworzy użytkowników na dwa sposoby.
 
-### Użytkownik systemowy z receptury (klasa `useradd`)
+## Użytkownik systemowy z receptury (klasa `useradd`)
 
 ```bitbake
 inherit useradd
@@ -23,7 +17,7 @@ USERADD_PARAM:${PN} = "--system --no-create-home --shell /sbin/nologin --user-gr
 Użytkownik i grupa `udp-listener` istnieją w obrazie, zanim usługa wystartuje.
 Unit uruchamia program jako ten użytkownik przez `User=` i `Group=`.
 
-### Użytkownik do logowania z obrazu (klasa `extrausers`)
+## Użytkownik do logowania z obrazu (klasa `extrausers`)
 
 `przestaw-image.bb` tworzy użytkownika `operator`:
 
@@ -40,17 +34,17 @@ Komentarz w recepturze obrazu pokazuje, jak ustawić skrót hasła przez `usermo
 
 Grupa `operator` już istnieje w systemie. Opcja `-g users` wybiera grupę podstawową zamiast tworzyć grupę o nazwie konta.
 
-### Użytkownik dynamiczny z systemd
+## Użytkownik dynamiczny z systemd
 
-Nowe usługi z rozdziałów 10 i 11 używają `DynamicUser=yes`.
+Nowe usługi z rozdziałów M3.01 i M3.02 używają `DynamicUser=yes`.
 systemd przydziela identyfikator użytkownika przy starcie usługi i zwalnia go po jej zatrzymaniu.
 Żadna receptura nie musi tworzyć tego użytkownika.
 `DynamicUser=yes` montuje też większość systemu plików w trybie tylko do odczytu dla tej usługi.
 `ReadWritePaths=` ponownie otwiera wybrane ścieżki do zapisu.
 
-### Wspólna grupa dla FIFO
+## Wspólna grupa dla FIFO
 
-FIFO z [lekcji 10](../03-product/10-fifo.md) należy do grupy `trading`.
+FIFO z [lekcji M3.01](../03-product/10-fifo.md) należy do grupy `trading`.
 Usługi zapisujące dołączają do niej przez `SupplementaryGroups=trading`.
 `operator` dołącza przez `EXTRA_USERS_PARAMS`.
 
@@ -67,19 +61,7 @@ Sprawdź użytkowników w działającym `przestaw-image`:
 
 `udp-listener` działa jako użytkownik `udp-listener`, a nie jako `root`.
 
-**Dla porównania: Buildroot (pomiń w Yocto).**
-Pakiety tworzą użytkowników w `<PKG>_USERS`, jak w [lekcji 5](../02-service/05-receiver.md).
-Konta do logowania płyta dodaje w tabeli użytkowników `buildroot-external/board/przestaw/users_table.txt`:
-
-```text
-operator -1 operator -1 * /home/operator /bin/sh - Operator account
-```
-
-`BR2_ROOTFS_USERS_TABLES` wskazuje ten plik.
-
-## Sprawdzenie
-
-W QEMU:
+W QEMU porównaj UID procesu z UID konta:
 
 ```bash
 pid=$(systemctl show -p MainPID --value udp-listener) && test "$pid" -gt 0 && grep '^Uid:' "/proc/$pid/status" && id -u udp-listener
@@ -87,9 +69,16 @@ pid=$(systemctl show -p MainPID --value udp-listener) && test "$pid" -gt 0 && gr
 
 Efektywny UID (druga liczba) odpowiada kontu usługi i nie jest zerem.
 
-## Pułapki
+**Buildroot (pomiń w Yocto)**
 
-Samo User= nie tworzy konta. [Typowe błędy](../05-release/21-errors.md).
+Pakiety tworzą użytkowników w `<PKG>_USERS`, jak w [lekcji M2.02](../02-service/05-receiver.md).
+Konta do logowania zdefiniuj w pliku `buildroot-external/board/przestaw/users_table.txt`:
+
+```text
+operator -1 operator -1 * /home/operator /bin/sh - Operator account
+```
+
+`BR2_ROOTFS_USERS_TABLES` wskazuje ten plik.
 
 ---
 

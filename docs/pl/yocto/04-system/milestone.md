@@ -1,10 +1,6 @@
 # M4. Uruchom oba obrazy na ARM64
 
-## Co powinno działać
-
-Zachowaj ścieżki cache z lekcji 2. Zapisz oba podsumowania sstate, potwierdź aarch64 i powtórz M3 z tym samym serwerem. Sprawdź ceny, nie tylko stan usług.
-
-## Sprawdzenie
+Zachowaj ścieżki cache z lekcji M1.03. Zapisz oba podsumowania sstate, potwierdź aarch64 i powtórz M3 z tym samym serwerem. Sprawdź ceny, nie tylko stan usług.
 
 ```bash
 kas build kas-qemuarm64.yml:kas/trading-screen.yml
@@ -36,9 +32,7 @@ test -p /run/trading/quotes.fifo && su - operator -c quote-screen
 poweroff
 ```
 
-## Kod
-
-Rozwiązanie: [m4-arm64](https://github.com/przestaw/yocto-tutorial/tree/m4-arm64). Przed parsowaniem przygotuj `lab.pem` jak w [lekcji 11](../03-product/11-https.md).
+Rozwiązanie: [m4-arm64](https://github.com/przestaw/yocto-tutorial/tree/m4-arm64). Przed parsowaniem przygotuj `lab.pem` jak w [lekcji M3.02](../03-product/11-https.md).
 
 ## Sprawdź się
 

@@ -1,4 +1,4 @@
-# 24. Dalsza lektura
+# M5.08. Dalsza lektura
 
 Dokumentacja Yocto Project 6.0:
 

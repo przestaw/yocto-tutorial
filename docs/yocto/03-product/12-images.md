@@ -1,12 +1,6 @@
-# 12. Exercise: two images and their kas files
+# M3.03. Exercise: two images and their kas files
 
-**Goal:** Select a feed by building a different image.
-
-**Requires:** [11. Exercise: HTTPS collector with libcurl](11-https.md)
-
-## Steps
-
-Start with what you can remove. If you inherit `przestaw-image.bb`, the standalone image gets a UDP receiver it will never use. Put only the shared packages and account in `meta-przestaw/recipes-core/images/trading-common.inc`:
+If you inherit `przestaw-image.bb`, the standalone image gets a UDP receiver it will never use. Put only the shared packages and account in `meta-przestaw/recipes-core/images/trading-common.inc`:
 
 ```bitbake
 LICENSE = "MIT"
@@ -53,11 +47,11 @@ require trading-common.inc
 IMAGE_INSTALL += "quote-collector curl"
 ```
 
-An image recipe produces no package. It collects packages into a root filesystem and writes it out in the formats from `IMAGE_FSTYPES`. `IMAGE_INSTALL` names packages, not recipes, which is why the split from [lesson 8](../02-service/08-packages.md) pays off.
+An image recipe produces no package. It collects packages into a root filesystem and writes it out in the formats from `IMAGE_FSTYPES`. `IMAGE_INSTALL` names packages, not recipes, which is why the split from [lesson M2.05](../02-service/08-packages.md) pays off.
 
 The `.inc` file is not found by `BBFILES` because it does not end in `.bb`. `require` looks for it next to the recipe that includes it, and stops the build if it is missing. `include` would silently skip a missing file.
 
-### kas files
+## kas files
 
 Use `kas.yml` for x86-64. The M3 snapshot sets `trading-screen-image` as the default target. These overlays select the target explicitly.
 kas merges several files given with `:`. A later file overrides an earlier one.
@@ -86,7 +80,7 @@ target:
   - trading-standalone-image
 ```
 
-Build the x86 images now. Save the ARM commands for [lesson 16](../04-system/16-arm64.md), when the second machine file is available.
+Build the x86 images now. Save the ARM commands for [lesson M4.04](../04-system/16-arm64.md), when the second machine file is available.
 
 | Image | Machine | Command |
 | --- | --- | --- |
@@ -97,7 +91,7 @@ Build the x86 images now. Save the ARM commands for [lesson 16](../04-system/16-
 
 Run `kas dump kas.yml:kas/trading-screen.yml` first. Check `machine` and `target`, then boot one guest at a time. Shut down with `poweroff` before changing machines.
 
-Build and boot the offline image:
+## UDP in QEMU
 
 ```bash
 kas build kas.yml:kas/trading-screen.yml
@@ -130,9 +124,9 @@ Both services are `active (running)`.
 The screen shows rows for `AAA`, `BBB` and `CCC`, and the prices change.
 Press `Ctrl-C` to leave the screen.
 
-> Check the guest route as in [lesson 10](../03-product/10-fifo.md), not the host route. If DHCP finished after the services started, run `systemctl restart udp-listener quote-generator` once the route is ready. Look for `payload=` in `journalctl -u udp-listener -b`.
+> Check the guest route as in [lesson M3.01](../03-product/10-fifo.md), not the host route. If DHCP finished after the services started, run `systemctl restart udp-listener quote-generator` once the route is ready. Look for `payload=` in `journalctl -u udp-listener -b`.
 
-Build and boot the standalone image:
+## HTTPS in QEMU
 
 ```bash
 kas build kas.yml:kas/trading-standalone.yml
@@ -141,7 +135,7 @@ kas shell kas.yml:kas/trading-standalone.yml -c "runqemu qemux86-64 trading-stan
 
 <!-- OUTPUT: kas build kas.yml:kas/trading-standalone.yml (last lines) -->
 
-Start `feed.py` on the host as in [lesson 11](../03-product/11-https.md) if necessary. Compare clocks, check that neither offline binary is present and repeat the TLS pair. Stop the host server to watch the age increase, then restart it before the next guest.
+Start `feed.py` on the host as in [lesson M3.02](../03-product/11-https.md) if necessary. Compare the host and guest clocks, confirm that neither offline binary is installed, and repeat both TLS tests. Stop the host server to watch the age increase, then restart it before the next guest.
 
 ```text
 # date -u
@@ -155,21 +149,9 @@ Start `feed.py` on the host as in [lesson 11](../03-product/11-https.md) if nece
 
 <!-- OUTPUT: journalctl -u quote-collector -b (guest) -->
 
+For `AAA`, the timestamp changes but the price stays the same.
+
 The lab URL assumes SLIRP exposes the host at `10.0.2.2`. Check the QEMU arguments and test the URL from the guest. If the address differs, change the certificate SAN and URL, restart the server and rebuild. Never use `-k`.
-
-## Check
-
-In QEMU:
-
-```bash
-su - operator -c quote-screen
-```
-
-Expect three changing symbols offline and AAA over HTTPS.
-
-## Pitfalls
-
-Inside the guest localhost is not the host. [Common errors](../05-release/21-errors.md).
 
 ---
 

@@ -1,10 +1,6 @@
 # M4. Run both images on ARM64
 
-## Acceptance criteria
-
-Keep the cache paths from lesson 2. Record both Sstate summaries, confirm aarch64 and repeat M3 with the same server. Check live prices, not just the service states.
-
-## Verification
+Keep the cache paths from lesson M1.03. Record both Sstate summaries, confirm aarch64 and repeat M3 with the same server. Check live prices, not just the service states.
 
 ```bash
 kas build kas-qemuarm64.yml:kas/trading-screen.yml
@@ -36,9 +32,7 @@ test -p /run/trading/quotes.fifo && su - operator -c quote-screen
 poweroff
 ```
 
-## Code
-
-Solution: [m4-arm64](https://github.com/przestaw/yocto-tutorial/tree/m4-arm64). Prepare `lab.pem` as in [lesson 11](../03-product/11-https.md) before parsing.
+Solution: [m4-arm64](https://github.com/przestaw/yocto-tutorial/tree/m4-arm64). Prepare `lab.pem` as in [lesson M3.02](../03-product/11-https.md) before parsing.
 
 ## Check yourself
 

@@ -1,10 +1,4 @@
-# 3. First image: `core-image-minimal` and `runqemu`
-
-**Goal:** Boot the reference image on x86-64.
-
-**Requires:** [2. Download cache and shared state cache](02-caches.md)
-
-## Steps
+# M1.04. First image: `core-image-minimal` and `runqemu`
 
 Before you add your own code, confirm that the host, the repositories and the caches work.
 
@@ -47,21 +41,9 @@ The guest prints a `login:` prompt. Log in as `root`.
 
 <!-- OUTPUT: uname -a; cat /etc/os-release (guest) -->
 
-## Check
-
-In QEMU:
-
-```bash
-uname -m
-```
-
-The guest architecture is x86_64.
+Check that `uname -a` reports `x86_64`.
 
 Press `Ctrl-A`, then `X`, to stop QEMU.
-
-## Pitfalls
-
-Run the check in QEMU, not on the build host. [Common errors](../05-release/21-errors.md).
 
 ---
 

@@ -1,12 +1,6 @@
-# 18. SDK dla programistów aplikacji
+# M5.02. SDK dla programistów aplikacji
 
-**Cel:** Skompilujesz kolektor dla ARM poza BitBake.
-
-**Wymaga:** [17. `devtool`: edycja, build i wdrożenie](17-devtool.md)
-
-## Kroki
-
-Programista aplikacji chce budować `quote-collector` tym samym kompilatorem i z tymi samymi bibliotekami co obraz.
+Jak zbudować `quote-collector` poza BitBake, ale z tym samym kompilatorem i bibliotekami co w obrazie?
 Ta osoba nie uruchamia BitBake.
 
 SDK (software development kit) to samoinstalujący się skrypt.
@@ -42,19 +36,7 @@ file build-sdk-arm64/quote-collector
 
 <!-- OUTPUT: file build-sdk-arm64/quote-collector -->
 
-Szukaj pliku ELF dla AArch64 i ścieżek libcurl w docelowym sysroot. Jeśli brakuje pliku narzędziowego CMake, dopisz `TOOLCHAIN_HOST_TASK:append = " nativesdk-cmake"` do konfiguracji SDK. Gdy brakuje nagłówków, dodaj pakiet z [lekcji 8](../02-service/08-packages.md) do `TOOLCHAIN_TARGET_TASK:append`. Wygeneruj i zainstaluj SDK ponownie, a następnie ponów próbę w czystym katalogu budowania.
-
-## Sprawdzenie
-
-```bash
-file build-sdk-arm64/quote-collector
-```
-
-Sprawdź, czy plik ELF jest dla AArch64.
-
-## Pułapki
-
-Nie używaj cache CMake z kompilacji natywnej. [Typowe błędy](../05-release/21-errors.md).
+Szukaj pliku ELF dla AArch64 i ścieżek libcurl w docelowym sysroot. Jeśli brakuje pliku narzędziowego CMake, dopisz `TOOLCHAIN_HOST_TASK:append = " nativesdk-cmake"` do konfiguracji SDK. Gdy brakuje nagłówków, dodaj pakiet z [lekcji M2.05](../02-service/08-packages.md) do `TOOLCHAIN_TARGET_TASK:append`. Wygeneruj i zainstaluj SDK ponownie, a następnie ponów próbę w czystym katalogu budowania.
 
 ---
 

@@ -1,10 +1,4 @@
-# 5. A recipe for the C++ receiver
-
-**Goal:** Package the receiver with CMake.
-
-**Requires:** [4. Your layer: `create-layer` and `layer.conf`](04-layer.md)
-
-## Steps
+# M2.02. A recipe for the C++ receiver
 
 BitBake does not know how to fetch, build and install `udp-listener`.
 A recipe gives that information.
@@ -58,7 +52,7 @@ do_install:append() {
 | `inherit cmake` | Adds the `do_configure`, `do_compile` and `do_install` steps for CMake. |
 | `inherit pkgconfig` | Adds `pkg-config` for the target. Since 6.0, recipes that call `pkg-config` need this class. |
 | `inherit systemd` | Enables the unit from `SYSTEMD_SERVICE` in the package. |
-| `inherit useradd` | Creates the system user at install time. See [lesson 9](../02-service/09-users.md). |
+| `inherit useradd` | Creates the system user at install time. See [lesson M2.06](../02-service/09-users.md). |
 | `do_install:append` | Runs after the `do_install` from the `cmake` class. |
 
 `CMakeLists.txt` uses `GNUInstallDirs` and installs the binary to `${CMAKE_INSTALL_BINDIR}`.
@@ -119,7 +113,8 @@ kas shell kas.yml -c "bitbake-getvar -r udp-listener --value WORKDIR"
 
 `temp/log.do_compile` and `temp/run.do_compile` in that directory show the exact compile commands.
 
-**Buildroot comparison (not a Yocto step).**
+**Buildroot (not a Yocto step)**
+
 `buildroot-external/package/udp-listener/udp-listener.mk` builds the same `files/` directory:
 
 ```make
@@ -151,18 +146,6 @@ $(eval $(cmake-package))
 `$(eval $(cmake-package))` plays the role of `inherit cmake`.
 Buildroot installs files straight into one shared `output/target/` directory.
 Yocto installs every recipe into its own `${D}` and then splits the files into packages.
-
-## Check
-
-```bash
-kas shell kas.yml -c "oe-pkgdata-util list-pkg-files udp-listener"
-```
-
-The package owns /usr/bin/udp-listener.
-
-## Pitfalls
-
-A successful compile does not install a binary. [Common errors](../05-release/21-errors.md).
 
 ---
 

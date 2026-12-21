@@ -1,10 +1,4 @@
-# 6. Licencje
-
-**Cel:** Porównasz treść licencji z sumą w recepturze.
-
-**Wymaga:** [5. Receptura odbiornika C++](05-receiver.md)
-
-## Kroki
+# M2.03. Licencje
 
 Każdy obraz zawiera kod na wielu licencjach.
 System budowania zapisuje je i zatrzymuje build przy niezgodności.
@@ -21,7 +15,7 @@ LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=453bc82b5f57c4beb94be303b01063cc"
 ```
 
-Nowe receptury z rozdziałów 10 i 11 nie mają własnego pliku licencji.
+Nowe receptury z rozdziałów M3.01 i M3.02 nie mają własnego pliku licencji.
 Wskazują wspólny tekst MIT z OE-Core:
 
 ```bitbake
@@ -37,21 +31,9 @@ md5sum meta-przestaw/recipes-apps/udp-listener/files/LICENSE
 
 <!-- OUTPUT: md5sum meta-przestaw/recipes-apps/udp-listener/files/LICENSE -->
 
-Suma zgadza się z wartością w `LIC_FILES_CHKSUM`.
+Jeśli suma się nie zgadza, [sprawdź zmiany w licencji](../05-release/21-errors.md), zanim poprawisz `LIC_FILES_CHKSUM`.
 
 Dla kodu zamkniętego użyj `LICENSE = "CLOSED"`. Wtedy `LIC_FILES_CHKSUM` nie jest potrzebne.
-
-## Sprawdzenie
-
-```bash
-md5sum meta-przestaw/recipes-apps/udp-listener/files/LICENSE
-```
-
-Suma musi odpowiadać LIC_FILES_CHKSUM.
-
-## Pułapki
-
-Przeczytaj zmiany przed podmianą sumy. [Typowe błędy](../05-release/21-errors.md).
 
 ---
 

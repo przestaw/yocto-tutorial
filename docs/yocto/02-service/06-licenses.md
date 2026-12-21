@@ -1,10 +1,4 @@
-# 6. Licenses
-
-**Goal:** Check the license text against the recipe.
-
-**Requires:** [5. A recipe for the C++ receiver](05-receiver.md)
-
-## Steps
+# M2.03. Licenses
 
 Every image contains code under many licenses.
 The build system records them and stops on a mismatch.
@@ -12,7 +6,7 @@ The build system records them and stops on a mismatch.
 `LICENSE` names the license with an SPDX (Software Package Data Exchange) identifier.
 `LIC_FILES_CHKSUM` points to the license text and its MD5 checksum.
 The `do_populate_lic` task compares the checksum with the file.
-If the text changes, the build stops with an error. Someone then reads the new text and updates the checksum.
+If the text changes, the build stops with an error. Review the revised license before updating the checksum.
 
 `udp-listener` ships its own `LICENSE` file:
 
@@ -21,7 +15,7 @@ LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=453bc82b5f57c4beb94be303b01063cc"
 ```
 
-The new recipes in chapters 10 and 11 have no license file of their own.
+The new recipes in chapters M3.01 and M3.02 have no license file of their own.
 They point to the common MIT text in OE-Core:
 
 ```bitbake
@@ -37,21 +31,9 @@ md5sum meta-przestaw/recipes-apps/udp-listener/files/LICENSE
 
 <!-- OUTPUT: md5sum meta-przestaw/recipes-apps/udp-listener/files/LICENSE -->
 
-The checksum matches the value in `LIC_FILES_CHKSUM`.
+If the checksum differs, [review the license change](../05-release/21-errors.md) before updating `LIC_FILES_CHKSUM`.
 
 For closed code, use `LICENSE = "CLOSED"`. Then `LIC_FILES_CHKSUM` is not needed.
-
-## Check
-
-```bash
-md5sum meta-przestaw/recipes-apps/udp-listener/files/LICENSE
-```
-
-Compare the digest with LIC_FILES_CHKSUM.
-
-## Pitfalls
-
-Read the diff before accepting a changed digest. [Common errors](../05-release/21-errors.md).
 
 ---
 

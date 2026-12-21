@@ -1,10 +1,6 @@
 # M2. Uruchom udp-listener przy starcie systemu
 
-## Co powinno działać
-
 Po rozruchu włączona usługa ma działać bez ręcznego startu. Sprawdź adres nasłuchu i niezerowy UID procesu.
-
-## Sprawdzenie
 
 ```bash
 kas build kas.yml
@@ -20,8 +16,6 @@ journalctl -b -u udp-listener
 pid=$(systemctl show -p MainPID --value udp-listener) && test "$pid" -gt 0 && grep '^Uid:' "/proc/$pid/status" && id -u udp-listener
 poweroff
 ```
-
-## Kod
 
 Rozwiązanie: [m2-service](https://github.com/przestaw/yocto-tutorial/tree/m2-service).
 

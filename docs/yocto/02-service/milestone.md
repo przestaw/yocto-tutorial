@@ -1,10 +1,6 @@
 # M2. Start udp-listener at boot
 
-## Acceptance criteria
-
 After a fresh boot, the enabled unit must be active without a manual start. Check the listening address and nonzero process UID.
-
-## Verification
 
 ```bash
 kas build kas.yml
@@ -20,8 +16,6 @@ journalctl -b -u udp-listener
 pid=$(systemctl show -p MainPID --value udp-listener) && test "$pid" -gt 0 && grep '^Uid:' "/proc/$pid/status" && id -u udp-listener
 poweroff
 ```
-
-## Code
 
 Solution: [m2-service](https://github.com/przestaw/yocto-tutorial/tree/m2-service).
 

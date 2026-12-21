@@ -1,4 +1,4 @@
-# 24. Further reading
+# M5.08. Further reading
 
 Yocto Project 6.0 documentation:
 

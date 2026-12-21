@@ -1,10 +1,4 @@
-# 19. Manifests, license reports and SBOM
-
-**Goal:** Match the package list and SPDX report to an image.
-
-**Requires:** [18. SDK for application developers](18-sdk.md)
-
-## Steps
+# M5.03. Manifests, license reports and SBOM
 
 You need to know exactly what is in an image: packages, versions and licenses.
 A customer or an auditor asks for this list.
@@ -52,7 +46,13 @@ done
 
 Both images need `quote-screen` and `trading-common`. Only `screen` needs `udp-listener` and `quote-generator`. Only `standalone` needs `quote-collector`.
 
-### Changes between builds: `buildhistory`
+```bash
+find build/tmp/deploy/images -name 'trading-*.spdx.json'
+```
+
+Match the report to the current image and machine. Older reports may still be present.
+
+## Changes between builds: `buildhistory`
 
 `buildhistory` stores the image content in a Git repository after every build.
 Add it to `local_conf_header`:
@@ -74,21 +74,10 @@ kas shell kas.yml:kas/trading-screen.yml -c "buildhistory-diff"
 
 The output lists added and removed packages and changes in their size or version.
 
-**Buildroot comparison (not a Yocto step).**
+**Buildroot (not a Yocto step)**
+
 `make legal-info` writes `output/legal-info/` with the manifest, license texts and source archives.
 `make show-info` prints package data as JSON.
-
-## Check
-
-```bash
-find build/tmp/deploy/images -name 'trading-*.spdx.json'
-```
-
-Find a report for the selected machine and image.
-
-## Pitfalls
-
-An older report can survive a rebuild. [Common errors](../05-release/21-errors.md).
 
 ---
 

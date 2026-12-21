@@ -1,17 +1,8 @@
-# 14. Changing a recipe from another layer: `.bbappend`
+# M4.02. Changing a recipe from another layer: `.bbappend`
 
-**Goal:** Replace the login banner without editing OE-Core.
+The login banner comes from `/etc/issue`. To change it without editing OE-Core, extend `base-files` with a `.bbappend`. The `%` matches any version.
 
-**Requires:** [13. Option: read-only root file system](13-read-only.md)
-
-## Steps
-
-In M4, `kas.yml` sets `OVERRIDES:append = ":przestaw"`. Without this override the append leaves other builds unchanged.
-
-You need to change a file from an OE-Core recipe without editing OE-Core.
-
-A `.bbappend` file adds lines to a recipe from another layer.
-`%` in the name matches any version.
+Only builds with `OVERRIDES:append = ":przestaw"` in `kas.yml` apply these changes.
 
 `meta-przestaw/recipes-core/base-files/base-files_%.bbappend` in the repository:
 
@@ -32,7 +23,7 @@ przestaw-image (Yocto 6.0 Wrynose) \n \l
 ```
 
 `FILESEXTRAPATHS:prepend` makes BitBake search `files/` of this layer first.
-`:=` expands `${THISDIR}` at parse time, so it points to the layer, not to OE-Core.
+`:=` expands `${THISDIR}` at parse time, so it points to the layer, not to OE-Core. Keep the trailing colon to separate search paths.
 
 Check which appends apply to a recipe:
 
@@ -53,13 +44,6 @@ kas build kas.yml:kas/trading-screen.yml
 kas shell kas.yml:kas/trading-screen.yml -c "runqemu qemux86-64 trading-screen-image nographic slirp"
 ```
 
-**Buildroot comparison (not a Yocto step).**
-Buildroot changes target files with a root file system overlay.
-`buildroot-external/board/przestaw/rootfs-overlay/etc/issue` replaces `/etc/issue`.
-`BR2_ROOTFS_OVERLAY` points to that directory.
-
-## Check
-
 In QEMU:
 
 ```bash
@@ -68,9 +52,11 @@ cat /etc/issue
 
 Look for `Lightweight Trading Information Screen` instead of `przestaw-image`.
 
-## Pitfalls
+**Buildroot (not a Yocto step)**
 
-Check the trailing colon in FILESEXTRAPATHS. [Common errors](../05-release/21-errors.md).
+Buildroot changes target files with a root file system overlay.
+`buildroot-external/board/przestaw/rootfs-overlay/etc/issue` replaces `/etc/issue`.
+`BR2_ROOTFS_OVERLAY` points to that directory.
 
 ---
 

@@ -1,10 +1,4 @@
-# 20. The same product in Buildroot
-
-**Goal:** Boot the same applications with Buildroot.
-
-**Requires:** [19. Manifests, license reports and SBOM](19-sbom.md)
-
-## Steps
+# M5.04. The same product in Buildroot
 
 Start with a clean host shell, outside the SDK environment. We will use Buildroot **2025.02.1** as a fixed reference for this exercise, not as a recommendation for deployment. Use its QEMU board files and the external tree already in this checkout. Keep all commands relative to the tutorial root.
 
@@ -16,7 +10,7 @@ mkdir -p "$EXT"/package/{trading-common,quote-generator,quote-screen,quote-colle
 cat "$EXT/external.desc" "$EXT/external.mk"
 ```
 
-`PRZESTAW` in `external.desc` gives us `BR2_EXTERNAL_PRZESTAW_PATH`. `external.mk` already picks up the makefiles. Kconfig still needs a `source` for each menu. `SITE_METHOD = local` copies files from the Yocto layer. Do not put a second copy of the application under `buildroot-external`. Give each new package the license used in [lesson 6](../02-service/06-licenses.md):
+`PRZESTAW` in `external.desc` gives us `BR2_EXTERNAL_PRZESTAW_PATH`. `external.mk` already picks up the makefiles. Kconfig still needs a `source` for each menu. `SITE_METHOD = local` copies files from the Yocto layer. Do not put a second copy of the application under `buildroot-external`. Give each new package the license used in [lesson M2.03](../02-service/06-licenses.md):
 
 ```bash
 for pkg in trading-common quote-screen quote-generator quote-collector; do
@@ -24,7 +18,7 @@ for pkg in trading-common quote-screen quote-generator quote-collector; do
 done
 ```
 
-### Commands side by side
+## Commands side by side
 
 | Task | Yocto with kas | Buildroot |
 | --- | --- | --- |
@@ -36,7 +30,7 @@ done
 | Package list | `*.manifest` | `make legal-info`, `make show-info` |
 | SDK | `bitbake <image> -c populate_sdk` | `make sdk` |
 
-### One feed per configuration
+## One feed per configuration
 
 Replace `buildroot-external/Config.in`. First enable systemd, C++ and Python. A Kconfig `choice` then selects exactly one feed. The package options below are hidden so you cannot leave the other receiver enabled by accident.
 
@@ -64,7 +58,7 @@ source "$BR2_EXTERNAL_PRZESTAW_PATH/package/quote-collector/Config.in"
 endif
 ```
 
-Replace the existing `buildroot-external/package/udp-listener/Config.in` too. Keep `udp-listener.mk` from [lesson 5](../02-service/05-receiver.md). Its install hook now copies the unit edited in [lesson 10](../03-product/10-fifo.md).
+Replace the existing `buildroot-external/package/udp-listener/Config.in` too. Keep `udp-listener.mk` from [lesson M2.02](../02-service/05-receiver.md). Its install hook now copies the unit edited in [lesson M3.01](../03-product/10-fifo.md).
 
 ```kconfig
 config BR2_PACKAGE_UDP_LISTENER
@@ -72,7 +66,7 @@ config BR2_PACKAGE_UDP_LISTENER
 	default y if BR2_TRADING_OFFLINE
 ```
 
-### Package `trading-common`
+## Package `trading-common`
 
 `buildroot-external/package/trading-common/Config.in`:
 
@@ -108,7 +102,7 @@ The dash in the first column creates just the group. Keep the `operator` account
 operator -1 operator -1 * /home/operator /bin/sh trading Operator account
 ```
 
-### Package `quote-screen`
+## Package `quote-screen`
 
 `buildroot-external/package/quote-screen/Config.in`:
 
@@ -141,7 +135,7 @@ $(eval $(generic-package))
 
 Make consumes one dollar sign in `$$@`. The installed shell script needs `"$@"` to pass its arguments to Python.
 
-### Package `quote-generator`
+## Package `quote-generator`
 
 `buildroot-external/package/quote-generator/Config.in`:
 
@@ -172,7 +166,7 @@ endef
 $(eval $(generic-package))
 ```
 
-### Package `quote-collector`
+## Package `quote-collector`
 
 `buildroot-external/package/quote-collector/Config.in`:
 
@@ -210,7 +204,7 @@ $(eval $(cmake-package))
 
 `select` enables the library and its TLS backend in the configuration. `QUOTE_COLLECTOR_DEPENDENCIES` tells Make when the compiler can use the library. Without that dependency, a parallel build may start compiling before the headers are installed.
 
-### Two architectures, four output directories
+## Two architectures, four output directories
 
 Use the board files from **2025.02.1**: [x86-64 defconfig](https://github.com/buildroot/buildroot/blob/2025.02.1/configs/qemu_x86_64_defconfig) and [QEMU command](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/x86_64/readme.txt), [ARM64 defconfig](https://github.com/buildroot/buildroot/blob/2025.02.1/configs/qemu_aarch64_virt_defconfig) and [QEMU command](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/aarch64-virt/readme.txt). Both boards build host QEMU and request DHCP on `eth0`. They differ in the kernel, disk format and console.
 
@@ -229,7 +223,7 @@ BR2_ROOTFS_USERS_TABLES="$(BR2_EXTERNAL_PRZESTAW_PATH)/board/przestaw/users_tabl
 BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_PRZESTAW_PATH)/../meta-przestaw/recipes-kernel/linux/files/multicast.cfg"
 ```
 
-In the same Bash shell, give each board and feed its own fresh `O=`. Combine the inputs before Kconfig runs, rather than appending to `.config`. The [post-image script](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/post-image.sh) needs the original board name to find its QEMU command.
+In the same Bash shell, use `O=` to specify a new output directory for each combination of board and feed. Combine the inputs before Kconfig runs, rather than appending to `.config`. The [post-image script](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/post-image.sh) needs the original board name to find its QEMU command.
 
 ```bash
 configure_board() (
@@ -280,11 +274,11 @@ Check `BR2_x86_64` or `BR2_aarch64` and the table for each directory. If a symbo
 
 <!-- OUTPUT: ls br-{x86_64,aarch64}-{screen,standalone}/images/; legal-info manifests -->
 
-### Boot each image
+## Boot each image
 
 Boot the final filesystem, not `target/`: Buildroot applies account and ownership changes while producing the image. The board scripts generate `images/start-qemu.sh` with the paths to their own host tools. On x86-64 use [serial-only mode](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/start-qemu.sh.in) (`bzImage`, `rootfs.ext2`, `ttyS0`). ARM64 already uses `-M virt -cpu cortex-a53 -nographic` (`Image`, `rootfs.ext4`, `ttyAMA0`). Both mount `/dev/vda`.
 
-Run one command at a time. Before each standalone boot start the host server from [lesson 11](../03-product/11-https.md). Check the guest below, then run `poweroff` before moving on.
+Run one command at a time. Before each standalone boot start the host server from [lesson M3.02](../03-product/11-https.md). Check the guest below, then run `poweroff` before moving on.
 
 ```bash
 br-x86_64-screen/images/start-qemu.sh --serial-only -- -m 1024
@@ -293,7 +287,7 @@ br-aarch64-screen/images/start-qemu.sh -- -m 1024
 br-aarch64-standalone/images/start-qemu.sh -- -m 1024
 ```
 
-Log in as root on the lab console. Expect `x86_64` or `aarch64` from `uname -m`. Check that the units for your variant are enabled, then repeat the corresponding guest checks in [lesson 12](../03-product/12-images.md): three changing symbols over UDP, or a failed and a trusted HTTPS request followed by a fresh `AAA`. Do not start two FIFO readers.
+Log in as root on the lab console. Expect `x86_64` or `aarch64` from `uname -m`. Check that the units for your variant are enabled, then repeat the corresponding guest checks in [lesson M3.03](../03-product/12-images.md): three changing symbols over UDP, or a failed and a trusted HTTPS request followed by a fresh `AAA`. Do not start two FIFO readers.
 
 ```text
 # uname -m
@@ -312,20 +306,6 @@ for out in br-{x86_64,aarch64}-standalone; do
   make -C "$out" quote-collector-dirclean && make -C "$out" || break
 done
 ```
-
-## Check
-
-In QEMU:
-
-```bash
-systemctl list-unit-files | grep -E 'udp-listener|quote-'
-```
-
-Only units for the chosen feed and shared components belong here.
-
-## Pitfalls
-
-Boot the image, not target/. [Common errors](../05-release/21-errors.md).
 
 ---
 
