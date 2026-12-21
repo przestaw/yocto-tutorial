@@ -1,0 +1,6 @@
+header:
+  version: 14
+
+local_conf_header:
+  read-only: |
+    EXTRA_IMAGE_FEATURES += "read-only-rootfs"
