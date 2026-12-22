@@ -1,6 +1,8 @@
-# M5.01. `devtool`: edit, build and deploy
+# M5.01. `devtool`: edit, build and test in QEMU
 
-Use a clean checkout of M5. Keep your lab certificate. The production settings apply only when you add `kas/prod.yml`.
+We'll change the receiver's startup message so we can tell from the journal which binary ran when we booted the image in QEMU.
+
+Start with a clean M5 checkout but keep your lab certificate. The production settings apply only when you include `kas/prod.yml` in the configuration.
 
 ```bash
 git status --short
@@ -9,11 +11,13 @@ git switch -c lab-m5 m5-release
 
 ![devtool and SDK workflow](../img/yocto-devtool-sdk.svg)
 
-Change just the startup message. Can you tell which binary booted? Stay in a single kas shell so kas does not regenerate `bblayers.conf` between workspace commands. Start from the writable offline image.
+Choose the writable offline image. Stay in one kas shell for the rest of the exercise so kas doesn't regenerate `bblayers.conf` between workspace commands:
 
 ```bash
 kas shell kas.yml:kas/trading-screen.yml
 ```
+
+In that shell, prepare a working copy of the receiver sources and find the file containing `main()`:
 
 ```bash
 devtool modify udp-listener
@@ -42,7 +46,7 @@ Look for the edited greeting in this boot’s journal before shutting down.
 
 <!-- OUTPUT: journalctl -b -u udp-listener | grep 'lab build' -->
 
-Back in the same shell, inspect what changed before writing it back. For a disposable change use `devtool reset udp-listener` instead of the commit and finish steps.
+If the new message appears, the modified receiver ran. Back in the same kas shell, review the diff. To keep the change in your layer, commit it and run `finish`. If this was just an experiment, use `devtool reset udp-listener` instead of those two steps.
 
 ```bash
 git -C workspace/sources/udp-listener diff
@@ -52,6 +56,8 @@ devtool status
 git -C ../meta-przestaw status --short
 exit
 ```
+
+Check that `devtool status` no longer lists the receiver and see what changes Git reports in the layer. Next we'll build an application outside BitBake.
 
 ---
 

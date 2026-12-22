@@ -1,8 +1,10 @@
 # M4.03. Kernel configuration fragment `.cfg`
 
-The receiver needs multicast support. Use the same `:przestaw` override as in [M4.02](14-append.md) to add a kernel fragment instead of copying the entire configuration.
+The receiver could join a multicast group in M3 because the kernel already supported multicast. We'll record that requirement in our layer rather than rely on defaults or copy the entire kernel configuration.
 
-`meta-przestaw/recipes-kernel/linux/linux-yocto_%.bbappend`:
+First run `kas shell kas.yml -c "bitbake-getvar -r virtual/kernel --value PN"` to see which kernel recipe BitBake selected. If the result isn't `linux-yocto`, the append below won't apply to your kernel.
+
+Open `meta-przestaw/recipes-kernel/linux/linux-yocto_%.bbappend`. As in [M4.02](14-append.md), `:przestaw` limits the change to our configuration:
 
 ```bitbake
 FILESEXTRAPATHS:prepend:przestaw := "${THISDIR}/files:"
@@ -17,7 +19,7 @@ CONFIG_IP_MULTICAST=y
 CONFIG_IP_MROUTE=y
 ```
 
-First run `kas shell kas.yml -c "bitbake-getvar -r virtual/kernel --value PN"`. If the provider is not `linux-yocto`, this append does not target your kernel. Repeat with `kas-qemuarm64.yml` in [lesson M4.04](../04-system/16-arm64.md).
+Only `CONFIG_IP_MULTICAST` is needed to join a multicast group. The fragment also includes `CONFIG_IP_MROUTE` for multicast routing between interfaces. Receiving quotes doesn't require routing them.
 
 Check that the options reached the final configuration:
 
@@ -27,9 +29,7 @@ kas shell kas.yml -c "bitbake -c kernel_configcheck -f virtual/kernel"
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake -c kernel_configcheck -f virtual/kernel" -->
 
-Check the warnings against the final configuration. `CONFIG_IP_MULTICAST` lets applications join multicast groups. `CONFIG_IP_MROUTE` is for forwarding between interfaces and is not required by the listener.
-
-Read the options from the final `.config`:
+Read both values from the final `.config` and compare them with any warnings:
 
 ```bash
 kas shell kas.yml -c 'grep -E "CONFIG_IP_(MULTICAST|MROUTE)=" "$(bitbake-getvar -r linux-yocto --value B)/.config"'
@@ -37,7 +37,7 @@ kas shell kas.yml -c 'grep -E "CONFIG_IP_(MULTICAST|MROUTE)=" "$(bitbake-getvar 
 
 <!-- OUTPUT: grep -E "CONFIG_IP_(MULTICAST|MROUTE)=" .../.config -->
 
-Both lines end with `=y`.
+Both lines should end with `=y`. In [lesson M4.04](../04-system/16-arm64.md), check the kernel provider again using `kas-qemuarm64.yml`.
 
 **Buildroot (not a Yocto step)**
 

@@ -1,6 +1,6 @@
 # M5.08. Further reading
 
-Yocto Project 6.0 documentation:
+This course uses the Yocto Project 6.0 documentation. Start here for system requirements and changes in this release:
 
 - [Yocto Project documentation 6.0](https://docs.yoctoproject.org/6.0/)
 - [Quick Build](https://docs.yoctoproject.org/6.0/brief-yoctoprojectqs/index.html)
@@ -8,7 +8,7 @@ Yocto Project 6.0 documentation:
 - [Release notes and migration to 6.0](https://docs.yoctoproject.org/6.0/migration-guides/migration-6.0.html)
 - [System Requirements](https://docs.yoctoproject.org/6.0/ref-manual/system-requirements.html)
 
-Development Tasks Manual:
+For step-by-step instructions, from creating a layer to diagnosing a build failure, use the Development Tasks Manual:
 
 - [Development Tasks Manual](https://docs.yoctoproject.org/6.0/dev-manual/index.html)
 - [Understanding and Creating Layers](https://docs.yoctoproject.org/6.0/dev-manual/layers.html)
@@ -25,7 +25,7 @@ Development Tasks Manual:
 - [Conserving Disk Space](https://docs.yoctoproject.org/6.0/dev-manual/disk-space.html)
 - [Setting Up the Poky Reference Distro Manually](https://docs.yoctoproject.org/6.0/dev-manual/poky-manual-setup.html)
 
-Reference Manual and other manuals:
+Look up variables, classes and QA messages in the Reference Manual. Separate manuals cover topics such as the kernel and SDK:
 
 - [Reference Manual](https://docs.yoctoproject.org/6.0/ref-manual/index.html)
 - [Variables Glossary](https://docs.yoctoproject.org/6.0/ref-manual/variables.html)
@@ -36,7 +36,7 @@ Reference Manual and other manuals:
 - [Linux Kernel Development Manual](https://docs.yoctoproject.org/6.0/kernel-dev/index.html), especially [Common Tasks](https://docs.yoctoproject.org/6.0/kernel-dev/common.html)
 - [Software Development Kit (SDK) Manual](https://docs.yoctoproject.org/6.0/sdk-manual/index.html)
 
-BitBake:
+For how BitBake itself works, see its user manual:
 
 - [BitBake User Manual 2.18](https://docs.yoctoproject.org/bitbake/2.18/index.html)
 

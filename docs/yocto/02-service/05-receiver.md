@@ -1,13 +1,10 @@
 # M2.02. A recipe for the C++ receiver
 
-BitBake does not know how to fetch, build and install `udp-listener`.
-A recipe gives that information.
+We'll build the `udp-listener` package and inspect its contents. The recipe tells BitBake where to find the sources, how to build the program and where to install it.
 
-`udp-listener` is a C++20 program built with CMake.
-It joins the multicast group `239.255.0.1` on port `5000`.
-For every datagram, it prints a line with the sender, the length and the payload.
+We build this C++20 receiver with CMake. It joins multicast group `239.255.0.1` and listens on port `5000`. For each datagram it logs the sender's address, the number of bytes read and the payload. At this stage, the receiver reads at most 2048 bytes per datagram.
 
-The recipe `meta-przestaw/recipes-apps/udp-listener/udp-listener_1.0.bb` in the repository:
+Open `meta-przestaw/recipes-apps/udp-listener/udp-listener_1.0.bb`. Start with the source files and the classes the recipe inherits:
 
 ```bitbake
 SUMMARY = "UDP multicast packet logger service"
@@ -47,16 +44,15 @@ do_install:append() {
 | Element | Meaning |
 | --- | --- |
 | `udp-listener_1.0.bb` | The file name gives the package name (`PN`) and version (`PV`). |
-| `SRC_URI` | Sources. `file://` searches `FILESPATH`, here the adjacent `files/` directory. |
+| `SRC_URI` | For `file://` entries, BitBake searches `FILESPATH`. Here it finds the sources in `files/` next to the recipe. |
 | `S = "${UNPACKDIR}"` | The source directory. Local files have no top directory, so `S` is the unpack directory. |
 | `inherit cmake` | Adds the `do_configure`, `do_compile` and `do_install` steps for CMake. |
-| `inherit pkgconfig` | Adds `pkg-config` for the target. Since 6.0, recipes that call `pkg-config` need this class. |
+| `inherit pkgconfig` | Configures the host's `pkg-config` to look up libraries in the target sysroot. Since 6.0, recipes that call `pkg-config` need this class. |
 | `inherit systemd` | Enables the unit from `SYSTEMD_SERVICE` in the package. |
 | `inherit useradd` | Creates the system user at install time. See [lesson M2.06](../02-service/09-users.md). |
-| `do_install:append` | Runs after the `do_install` from the `cmake` class. |
+| `do_install:append` | After the `cmake` class finishes `do_install`, this installs the unit file if the distribution uses systemd. |
 
-`CMakeLists.txt` uses `GNUInstallDirs` and installs the binary to `${CMAKE_INSTALL_BINDIR}`.
-The `cmake` class passes the Yocto paths, so the binary lands in `/usr/bin`.
+With `GNUInstallDirs`, `CMakeLists.txt` can use `${CMAKE_INSTALL_BINDIR}` instead of hard-coding a path. The `cmake` class passes Yocto's paths to CMake, so the binary ends up in `/usr/bin` in our image.
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
@@ -82,7 +78,9 @@ install(TARGETS udp-listener RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 ![Recipe tasks: fetch, unpack, configure, compile, install, package](../img/yocto-recipe-pipeline.svg)
 
-Follow `main.cpp` through the build. `do_fetch` locates the file and `do_unpack` puts it in `${S}`. CMake generates a build tree in `${B}`. `do_install` stages the executable under `${D}`, not in the host’s `/usr/bin`. `do_package` assigns those staged files to packages. Only the image’s `do_rootfs` combines packages into the filesystem you boot.
+Follow `main.cpp` through the build. `do_fetch` locates the file and `do_unpack` puts it in `${S}`. CMake generates a separate build tree in `${B}`.
+
+After compilation, `do_install` stages the executable under `${D}`, not in the host's `/usr/bin`. Then `do_package` assigns the staged files to packages. Only the image recipe's `do_rootfs` combines packages into the filesystem you boot.
 
 Build only the recipe:
 
@@ -92,8 +90,7 @@ kas shell kas.yml -c "bitbake udp-listener"
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake udp-listener" (last lines) -->
 
-The build ends without `ERROR:` lines.
-Check the files in the package:
+If the build finishes without `ERROR:` lines, check the files in the package:
 
 ```bash
 kas shell kas.yml -c "oe-pkgdata-util list-pkg-files udp-listener"
@@ -111,7 +108,9 @@ kas shell kas.yml -c "bitbake-getvar -r udp-listener --value WORKDIR"
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake-getvar -r udp-listener --value WORKDIR" -->
 
-`temp/log.do_compile` and `temp/run.do_compile` in that directory show the exact compile commands.
+Inspect the log `temp/log.do_compile` and the script `temp/run.do_compile` in that directory to see which commands BitBake ran.
+
+Now go back to the top of the recipe. Alongside the license name there's a checksum of the license text. We'll see why BitBake needs both.
 
 **Buildroot (not a Yocto step)**
 
@@ -143,9 +142,7 @@ endef
 $(eval $(cmake-package))
 ```
 
-`$(eval $(cmake-package))` plays the role of `inherit cmake`.
-Buildroot installs files straight into one shared `output/target/` directory.
-Yocto installs every recipe into its own `${D}` and then splits the files into packages.
+`$(eval $(cmake-package))` plays the role of `inherit cmake`. The difference comes at install time: Buildroot puts files straight into a shared `output/target/` directory, whereas Yocto gives each recipe its own `${D}` before splitting the files into packages.
 
 ---
 

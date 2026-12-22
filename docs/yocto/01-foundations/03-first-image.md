@@ -1,11 +1,8 @@
 # M1.04. First image: `core-image-minimal` and `runqemu`
 
-Before you add your own code, confirm that the host, the repositories and the caches work.
+We'll boot a base system with a shell in QEMU. That lets us check the host, repositories and caches before adding our own code.
 
-`core-image-minimal` is a reference image from OpenEmbedded-Core (OE-Core).
-It contains a shell and the base system.
-
-Build it with the same kas file and a different target:
+Use `--target` to select `core-image-minimal`, a reference image from OpenEmbedded-Core (OE-Core). It's already the default in `kas.yml` at `m1-first-image`, but on `master` the default is `trading-screen-image`:
 
 ```bash
 kas build --target core-image-minimal kas.yml
@@ -13,8 +10,7 @@ kas build --target core-image-minimal kas.yml
 
 <!-- OUTPUT: kas build --target core-image-minimal kas.yml (last lines) -->
 
-The build ends without `ERROR:` lines.
-The image files are in `build/tmp/deploy/images/qemux86-64/`.
+Check that the build exits with status 0, then look for the image files in `build/tmp/deploy/images/qemux86-64/`:
 
 ```bash
 ls build/tmp/deploy/images/qemux86-64/ | grep core-image-minimal
@@ -22,7 +18,7 @@ ls build/tmp/deploy/images/qemux86-64/ | grep core-image-minimal
 
 <!-- OUTPUT: ls build/tmp/deploy/images/qemux86-64/ | grep core-image-minimal -->
 
-Boot the image in QEMU without a graphics window:
+You should see filenames containing `core-image-minimal`. Boot that image in QEMU without a graphics window:
 
 ```bash
 kas shell kas.yml -c "runqemu qemux86-64 core-image-minimal nographic slirp"
@@ -31,8 +27,7 @@ kas shell kas.yml -c "runqemu qemux86-64 core-image-minimal nographic slirp"
 - `nographic` sends the console to the current terminal.
 - `slirp` enables user networking. It needs no root rights on the host.
 
-The guest prints a `login:` prompt. Log in as `root`.
-`kas.yml` enables an empty root password for QEMU in its `dev-login` block.
+At the `login:` prompt, log in as `root`. The `dev-login` block in `kas.yml` lets you leave the password blank in QEMU. Check the running system's architecture and distribution:
 
 ```text
 # uname -a
@@ -41,9 +36,9 @@ The guest prints a `login:` prompt. Log in as `root`.
 
 <!-- OUTPUT: uname -a; cat /etc/os-release (guest) -->
 
-Check that `uname -a` reports `x86_64`.
+Look for `x86_64` in `uname -a` and the distribution name in `/etc/os-release`. If you see Poky on x86-64, your first system is running.
 
-Press `Ctrl-A`, then `X`, to stop QEMU.
+Press `Ctrl-A`, then `X`, to stop QEMU. In the lab you'll boot the image again and shut it down from the guest shell.
 
 ---
 

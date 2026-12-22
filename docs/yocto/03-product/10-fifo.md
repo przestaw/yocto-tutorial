@@ -1,14 +1,14 @@
 # M3.01. Exercise: generator, FIFO, parser and screen
 
-For the exercises, start on a new branch from M2. If you prefer the complete M3 code, first issue the certificate from [lesson M3.02](11-https.md) before any BitBake command.
+So far `udp-listener` has only logged datagrams to the journal. Now we'll generate test quotes and have the receiver pass them through a named pipe (FIFO) to a program that displays them in a table.
+
+Start a new branch from M2. If you're using the finished M3 code, issue the certificate from [lesson M3.02](11-https.md) before running any BitBake command. M3 already includes the HTTPS collector recipe, and BitBake checks for its files even when you're only building the UDP generator.
 
 ```bash
 git switch -c lab-m3 m2-service
 ```
 
-`udp-listener` logs datagrams to the journal only.
-The product needs a source of test quotes and a screen that shows them.
-Keep the existing socket and its command-line options. Only the output changes.
+We'll keep the existing socket and command-line options and add a way to write to the pipe.
 
 | Part | Language | Role |
 | --- | --- | --- |
@@ -25,8 +25,7 @@ mkdir -p meta-przestaw/recipes-trading/{trading-common,quote-generator,quote-scr
 
 ## 1. `trading-common`: group and FIFO
 
-systemd-tmpfiles creates the directory and the FIFO at every boot.
-`/run` is a `tmpfs`, so it is empty after each boot.
+Because `/run` is a `tmpfs`, its contents don't survive a reboot. We'll have systemd-tmpfiles recreate the directory and FIFO at every boot.
 
 `meta-przestaw/recipes-trading/trading-common/files/trading.conf`:
 
@@ -58,10 +57,11 @@ do_install() {
 FILES:${PN} += "${nonarch_libdir}/tmpfiles.d"
 ```
 
-`allarch` marks the package as independent of the CPU architecture.
-Reuse across machines still depends on matching task signatures.
+This package contains only configuration, so we mark it as architecture-independent with `allarch`. Reuse across machines still requires matching task signatures.
 
 ## 2. `quote-generator`
+
+Every second the generator picks a random price change and spread for each symbol. It sends each quote in a separate datagram.
 
 `meta-przestaw/recipes-trading/quote-generator/files/quote-generator.py`:
 
@@ -103,8 +103,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
-`IP_MULTICAST_TTL` (time to live) is 1, so datagrams stay in the local network.
-`IP_MULTICAST_LOOP` is 1, so a receiver on the same host gets the datagrams.
+`IP_MULTICAST_LOOP` gives a receiver on the same host a copy of each datagram. The original still goes out on the network, but setting `IP_MULTICAST_TTL` (time to live) to 1 limits it to the local network.
 
 `meta-przestaw/recipes-trading/quote-generator/files/quote-generator.service`:
 
@@ -150,7 +149,7 @@ do_install() {
 RDEPENDS:${PN} = "python3-core python3-io python3-math"
 ```
 
-In Wrynose, `socket.py` and `_socket` belong to `python3-io`, `random.py` to `python3-math`. The `math` extension itself, `select` and `argparse` are in `python3-core`. Check `layers/openembedded-core/meta/recipes-devtools/python/python3/python3-manifest.json` against the packages you built:
+The generator needs three Python packages because Wrynose puts `socket.py` and `_socket` in `python3-io` and `random.py` in `python3-math`. The `math` extension itself is in `python3-core` alongside `select` and `argparse`. Compare the split in `layers/openembedded-core/meta/recipes-devtools/python/python3/python3-manifest.json` with the package names printed below:
 
 ```bash
 kas shell kas.yml -c 'bitbake python3 &&
@@ -161,19 +160,17 @@ kas shell kas.yml -c 'bitbake python3 &&
 
 ## 3. FIFO output in `udp-listener`
 
-Change the existing files in `meta-przestaw/recipes-apps/udp-listener/files/`.
+The receiver must keep processing datagrams even when nobody is reading. We'll open the FIFO with `O_NONBLOCK` and drop a line rather than wait in three cases:
 
-The output rules:
+- If there's no reader, `open()` fails with `ENXIO`.
+- If the pipe is full, `write()` fails with `EAGAIN`.
+- If the reader disconnects between opening and writing, `write()` fails with `EPIPE`.
 
-- the FIFO opens with `O_NONBLOCK`, so a missing reader never blocks the receive loop;
-- `open()` fails with `ENXIO` while no reader is attached, and the line is dropped;
-- `write()` fails with `EAGAIN` when the pipe is full, and the line is dropped;
-- `write()` fails with `EPIPE` when the reader is gone, and the receiver closes the FIFO and opens it again for the next line;
-- a write of up to `PIPE_BUF` bytes is atomic, so lines never mix.
+Writes of up to `PIPE_BUF` bytes are atomic. We'll keep each line, including its newline, within that limit so quotes can't interleave.
 
 `forwarded` counts complete writes, not valid quotes. `dropped` counts records the writer could not put in the pipe. A malformed price can therefore increase both `forwarded` in the journal and `rejected` on the screen.
 
-Add the includes to `main.cpp`:
+Edit the files in `meta-przestaw/recipes-apps/udp-listener/files/`. Start by adding the headers to `main.cpp`:
 
 ```cpp
 #include <fcntl.h>
@@ -206,7 +203,9 @@ Change the usage line:
             std::cout << "Usage: udp-listener [--group IP] [--port PORT] [--output FIFO]\n";
 ```
 
-Both C++ programs need the same writer. Save `fifo.hpp` beside the listener’s `main.cpp`. Add `file://fifo.hpp` inside its recipe’s `SRC_URI`. We open the pipe once per line. It costs a system call but leaves no dead descriptor after a disconnect.
+The HTTPS collector in the next lesson will write to the same pipe. To share the writer between both C++ programs, save `fifo.hpp` beside the listener's `main.cpp` and add `file://fifo.hpp` to the recipe's `SRC_URI`.
+
+For each line we open the pipe and close it after the write attempt. That costs extra system calls but leaves no stale descriptor when a reader disconnects.
 
 ```cpp
 #pragma once
@@ -250,10 +249,9 @@ struct FifoSink {
 };
 ```
 
-Include `#include "fifo.hpp"` in `main.cpp`.
+Add `#include "fifo.hpp"` to `main.cpp`.
 
-In `main()`, ignore `SIGPIPE` after the two `sigaction()` calls.
-Without this line, a closed reader ends the process:
+In `main()`, ignore `SIGPIPE` after the two `sigaction()` calls. Otherwise a write after the reader disconnects will terminate the process before we can handle `EPIPE`:
 
 ```cpp
     ::signal(SIGPIPE, SIG_IGN);
@@ -268,7 +266,9 @@ Create the sink before the receive loop:
     }
 ```
 
-Keep the declaration of `buf`. Replace the entire `while` loop in `main.cpp`, stopping just before `IP_DROP_MEMBERSHIP`. On Linux, `MSG_TRUNC` returns the full datagram length, which can exceed the space in `buf`. Check for errors first, then check the length before reading a single byte.
+Replace the entire `while` loop in `main.cpp`. Keep the declaration of `buf` before it and the call with `IP_DROP_MEMBERSHIP` after it.
+
+On Linux, `recvfrom()` with `MSG_TRUNC` returns the full datagram length even if the datagram didn't fit in `buf`. Check for errors first, then compare the length with the buffer size before reading any bytes.
 
 ```cpp
     while (g_running.load()) {
@@ -302,7 +302,9 @@ Keep the declaration of `buf`. Replace the entire `while` loop in `main.cpp`, st
     }
 ```
 
-Only sanitize the log. Turning a control byte into a decimal point could turn junk into a valid price. A datagram of exactly 2048 bytes fits. At 2049 bytes, expect `oversized datagram` and no FIFO write.
+A datagram of exactly 2048 bytes fits. At 2049 bytes, expect `oversized datagram` and no FIFO write.
+
+Replace control bytes with dots only in the log. If we made the same replacement before writing to the FIFO, the parser might read a dot as a decimal point and accept a bad price.
 
 Change `ExecStart=` and add the group in `udp-listener.service`:
 
@@ -325,7 +327,11 @@ RDEPENDS:${PN} += "trading-common"
 
 ## 4. `quote-screen`: parser and screen
 
-Keep `quotes.py` from the first exercise. Save the following file next to it. A pipe with no writers returns EOF. On Linux a nonblocking read then returns immediately, so we sleep between polls. Keeping the read end open lets either writer restart. Redraw even if no bytes arrive.
+The screen needs to show quotes aging even when updates stop. Every half second we try a nonblocking read and redraw the table.
+
+When the pipe is empty and no writer has it open, a read returns EOF immediately. We keep the read end open so the screen can pick up new quotes when the writer restarts.
+
+Keep `quotes.py` from the first exercise and save the following file next to it:
 
 `meta-przestaw/recipes-trading/quote-screen/files/quote-screen.py`:
 
@@ -404,9 +410,11 @@ do_install() {
 RDEPENDS:${PN} = "python3-core trading-common"
 ```
 
-`quote-screen` has no systemd unit. A person starts it after login.
+You'll start `quote-screen` yourself after logging in, so it doesn't need a systemd unit.
 
 ## 5. Test on the host before the build
+
+Check the parser first. It should accept a quote exactly 15 seconds old and reject every record in the loop, including one just a millisecond older. If all assertions pass, Python exits silently:
 
 ```bash
 cd meta-przestaw/recipes-trading/quote-screen/files
@@ -430,7 +438,9 @@ ip link show
 
 <!-- OUTPUT: ip -4 route get 239.255.0.1 (host) -->
 
-Check `dev` and `src`. Use an active interface with IPv4 and `MULTICAST` on a network where you may send test traffic. If the route is suitable, change nothing. Otherwise stop and use an isolated lab VM. Only if **no route exists** and you administer that VM, you can add a route for this group alone. Set `dev` to the verified lab interface in a separate terminal and keep it open:
+Check the interface (`dev`) and source address (`src`). Use an active interface with IPv4 and `MULTICAST` on a network where you're allowed to send test traffic. If the route is suitable, change nothing. Otherwise stop and use an isolated lab VM.
+
+If you administer that VM and **no route exists**, you can add a route for this group alone. Set `dev` to the verified lab interface in a separate terminal and keep it open:
 
 ```bash
 sudo ip route add 239.255.0.1/32 dev "${dev:?set dev first}" metric 5050
@@ -439,8 +449,7 @@ ip -4 route get 239.255.0.1
 
 Stop if the addition fails or the route is wrong. Only route changes need administrator privileges. After the test (or a failed check), **only if your addition succeeded** and the entry is unchanged, undo it with `sudo ip route del 239.255.0.1/32 dev "$dev" metric 5050`.
 
-Build the receiver on the host and connect all three programs through a FIFO in the current directory.
-Run each block in its own terminal:
+Build the receiver on the host. Run each block in a separate terminal at the repository root. The generator sends datagrams over UDP, and the receiver passes them to the screen through the FIFO:
 
 ```bash
 cmake -S meta-przestaw/recipes-apps/udp-listener/files -B build-host
@@ -460,13 +469,17 @@ python3 meta-przestaw/recipes-trading/quote-generator/files/quote-generator.py
 The screen shows rows for `AAA`, `BBB` and `CCC`. The prices change every second.
 The receiver terminal shows one `from=... payload="v1,..."` line per datagram.
 
-Stop only the screen. Watch `dropped` rise, reopen it and check `forwarded`. Stop the generator for more than 15 seconds. The age should keep increasing and the rows should turn `STALE`. Restart the generator, then restart just the listener. The same screen should recover both times. Run only one reader: two readers divide the stream.
+Stop only the screen. Watch `dropped` rise in the receiver terminal. When you reopen the screen, `forwarded` should start rising again. Run only one reader: two readers divide the stream.
+
+Now stop the generator for more than 15 seconds. The age should keep increasing until each row shows `STALE`. Restart the generator, then restart just the listener. Both times, prices should start changing again without a screen restart.
+
+Finally, check the pipe's file type:
 
 ```bash
 test -p quotes.fifo && ls -l quotes.fifo
 ```
 
-The first character of the listing should be `p`.
+The leading `p` in the listing identifies a named pipe.
 
 Stop all three with `Ctrl-C` and delete `quotes.fifo` and `build-host/`.
 
@@ -478,8 +491,7 @@ kas shell kas.yml -c "bitbake trading-common quote-generator quote-screen udp-li
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake trading-common quote-generator quote-screen udp-listener" (last lines) -->
 
-The build ends without `ERROR:` lines.
-The images come in [lesson M3.03](../03-product/12-images.md).
+If the build finishes without `ERROR:` lines, we have the packages for the UDP terminal. Before we build the images in [lesson M3.03](../03-product/12-images.md), we'll connect the same screen to an HTTPS feed.
 
 **Buildroot (not a Yocto step)** [Lesson M5.04](../05-release/20-buildroot.md) packages the same four parts.
 

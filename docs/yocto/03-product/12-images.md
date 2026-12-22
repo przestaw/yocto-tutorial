@@ -1,6 +1,8 @@
 # M3.03. Exercise: two images and their kas files
 
-If you inherit `przestaw-image.bb`, the standalone image gets a UDP receiver it will never use. Put only the shared packages and account in `meta-przestaw/recipes-core/images/trading-common.inc`:
+We'll build separate images for UDP and HTTPS. Basing both on `przestaw-image.bb` would give the standalone image a UDP receiver it never uses.
+
+Both images still need the same screen and operator account. Put the shared settings in `meta-przestaw/recipes-core/images/trading-common.inc`:
 
 ```bitbake
 LICENSE = "MIT"
@@ -24,7 +26,7 @@ EXTRA_USERS_PARAMS = " \
 # IMAGE_FEATURES += "read-only-rootfs"
 ```
 
-`meta-przestaw/recipes-core/images/trading-screen-image.bb`:
+In `meta-przestaw/recipes-core/images/trading-screen-image.bb`, pull in those settings and add the generator and UDP receiver:
 
 ```bitbake
 SUMMARY = "Trading screen fed by UDP multicast test quotes"
@@ -37,7 +39,7 @@ IMAGE_INSTALL += " \
 "
 ```
 
-`meta-przestaw/recipes-core/images/trading-standalone-image.bb`:
+In `meta-przestaw/recipes-core/images/trading-standalone-image.bb`, install the collector and curl instead:
 
 ```bitbake
 SUMMARY = "Standalone trading screen fed by an HTTPS collector"
@@ -47,14 +49,15 @@ require trading-common.inc
 IMAGE_INSTALL += "quote-collector curl"
 ```
 
-An image recipe produces no package. It collects packages into a root filesystem and writes it out in the formats from `IMAGE_FSTYPES`. `IMAGE_INSTALL` names packages, not recipes, which is why the split from [lesson M2.05](../02-service/08-packages.md) pays off.
+An image recipe doesn't produce another package. It assembles existing packages into a root filesystem and writes it in the formats specified by `IMAGE_FSTYPES`. Since `IMAGE_INSTALL` names packages, not recipes, the split from [lesson M2.05](../02-service/08-packages.md) lets us select just the packages we need from a recipe.
 
 The `.inc` file is not found by `BBFILES` because it does not end in `.bb`. `require` looks for it next to the recipe that includes it, and stops the build if it is missing. `include` would silently skip a missing file.
 
 ## kas files
 
-Use `kas.yml` for x86-64. The M3 snapshot sets `trading-screen-image` as the default target. These overlays select the target explicitly.
-kas merges several files given with `:`. A later file overrides an earlier one.
+Both x86-64 images use `kas.yml`. The M3 snapshot defaults to `trading-screen-image`, but we'd like to choose the image explicitly for each build. We'll put each target in a small file of its own.
+
+When you separate filenames with `:`, kas merges their settings. If both specify a target, the second wins. Create a directory for the two files:
 
 ```bash
 mkdir -p kas
@@ -89,9 +92,11 @@ Build the x86 images now. Save the ARM commands for [lesson M4.04](../04-system/
 | `trading-standalone-image` | `qemux86-64` | `kas build kas.yml:kas/trading-standalone.yml` |
 | `trading-standalone-image` | `qemuarm64` | `kas build kas-qemuarm64.yml:kas/trading-standalone.yml` |
 
-Run `kas dump kas.yml:kas/trading-screen.yml` first. Check `machine` and `target`, then boot one guest at a time. Shut down with `poweroff` before changing machines.
+Before building, run `kas dump kas.yml:kas/trading-screen.yml`. In the merged configuration, `machine` should be `qemux86-64` and `target` should include `trading-screen-image`. Boot one guest at a time and shut it down with `poweroff` before starting the next.
 
 ## UDP in QEMU
+
+Build and boot the image with the generator:
 
 ```bash
 kas build kas.yml:kas/trading-screen.yml
@@ -100,7 +105,7 @@ kas shell kas.yml:kas/trading-screen.yml -c "runqemu qemux86-64 trading-screen-i
 
 <!-- OUTPUT: kas build kas.yml:kas/trading-screen.yml (last lines) -->
 
-Check the services and the FIFO in the guest as `root`:
+Log in as `root` in QEMU. Check the multicast route, service states and FIFO permissions:
 
 ```text
 # ip -4 route get 239.255.0.1
@@ -111,9 +116,9 @@ Check the services and the FIFO in the guest as `root`:
 
 <!-- OUTPUT: systemctl status quote-generator udp-listener; ls -l /run/trading/; id operator (guest) -->
 
-Both services are `active (running)`.
-`/run/trading/quotes.fifo` starts with `p` and belongs to the group `trading`.
-`id operator` lists the group `trading`.
+Both services should be `active (running)`. Look for a leading `p` in the listing for `/run/trading/quotes.fifo`. The pipe should belong to `trading`, and `id operator` should list that group. That's what lets the operator read quotes.
+
+Confirm that the HTTPS collector is absent and Python can import the generator's modules. Then start the screen as the operator:
 
 ```text
 # test ! -e /usr/bin/quote-collector
@@ -128,6 +133,8 @@ Press `Ctrl-C` to leave the screen.
 
 ## HTTPS in QEMU
 
+After shutting down the first guest, build and boot the collector image:
+
 ```bash
 kas build kas.yml:kas/trading-standalone.yml
 kas shell kas.yml:kas/trading-standalone.yml -c "runqemu qemux86-64 trading-standalone-image nographic slirp"
@@ -135,7 +142,7 @@ kas shell kas.yml:kas/trading-standalone.yml -c "runqemu qemux86-64 trading-stan
 
 <!-- OUTPUT: kas build kas.yml:kas/trading-standalone.yml (last lines) -->
 
-Start `feed.py` on the host as in [lesson M3.02](../03-product/11-https.md) if necessary. Compare the host and guest clocks, confirm that neither offline binary is installed, and repeat both TLS tests. Stop the host server to watch the age increase, then restart it before the next guest.
+If `feed.py` isn't running, start it on the host as in [lesson M3.02](../03-product/11-https.md). Compare the host and guest clocks and confirm that neither the generator nor the UDP receiver is installed. Repeat both TLS tests and inspect the collector's status and journal before starting the screen:
 
 ```text
 # date -u
@@ -149,9 +156,11 @@ Start `feed.py` on the host as in [lesson M3.02](../03-product/11-https.md) if n
 
 <!-- OUTPUT: journalctl -u quote-collector -b (guest) -->
 
-For `AAA`, the timestamp changes but the price stays the same.
+The first request should fail certificate verification and the second should return an `AAA` quote. The price stays the same, but each new timestamp brings the displayed age back down. Stop the host server and watch the age increase. Restart it before booting the next guest.
 
-The lab URL assumes SLIRP exposes the host at `10.0.2.2`. Check the QEMU arguments and test the URL from the guest. If the address differs, change the certificate SAN and URL, restart the server and rebuild. Never use `-k`.
+The lab URL assumes SLIRP exposes the host at `10.0.2.2`. Check the QEMU arguments and test the URL from the guest. If the address differs, change the certificate SAN and URL, restart the server and rebuild. Don't disable verification with `-k`.
+
+Both images now use the same screen. In the lab you'll tell which feed is running from the quotes themselves.
 
 ---
 

@@ -4,7 +4,7 @@ title: M1. Foundations
 
 # M1. Foundations
 
-Start with a single quote on the host. Then build a minimal guest before adding the receiver.
+We'll test how the parser recognizes a valid quote on the host. Then we'll boot a minimal system in QEMU to check the build setup before adding the receiver.
 
 - [M1.01. Where the quotes come from](00-quotes.md)
 - [M1.02. Host requirements](01-host.md)

@@ -1,19 +1,17 @@
 # M2.05. Dependencies, `PACKAGECONFIG`, `-dev` and `-dbg` packages
 
-A program needs libraries at build time and at run time.
-In Yocto these are two different lists.
+To compile against a library you need its headers. To run the resulting program you usually need just the shared library. Yocto distinguishes the two cases:
 
 | Variable | Meaning | Example |
 | --- | --- | --- |
-| `DEPENDS` | Build time. The headers and libraries of these recipes are in the recipe sysroot. | `DEPENDS = "curl"` |
-| `RDEPENDS:${PN}` | Run time. These packages are installed together with the package. | `RDEPENDS:${PN} = "ca-certificates"` |
+| `DEPENDS` | Names the recipes that supply headers and libraries to the directory used for the build (the recipe sysroot). | `DEPENDS = "curl"` |
+| `RDEPENDS:${PN}` | Names the packages that must be installed alongside the program's package. | `RDEPENDS:${PN} = "ca-certificates"` |
 
 During `do_package`, the shared library scanner reads ELF `NEEDED` entries and adds dependencies on their providers. It cannot infer which scripts you start, which modules Python imports or which CA bundle you open. Declare those separately.
 
 ## `PACKAGECONFIG`
 
-`PACKAGECONFIG` turns optional features of a recipe on and off.
-`udp-listener` has one feature:
+When only one feature needs a library, `PACKAGECONFIG` lets us tie the dependency to that feature. For `udp-listener`, the optional feature is reporting readiness to systemd:
 
 ```bitbake
 PACKAGECONFIG ??= "${@bb.utils.filter('DISTRO_FEATURES', 'systemd', d)}"
@@ -27,9 +25,9 @@ The fields of `PACKAGECONFIG[name]` are separated by commas:
 3. the build dependency added when the feature is on (`DEPENDS`);
 4. the run-time dependency added when the feature is on (`RDEPENDS`). It is empty here.
 
-`??=` sets a weak default. The default enables `systemd` when the distribution has systemd.
+`??=` sets a weak default. If `DISTRO_FEATURES` includes `systemd`, CMake builds the receiver with `sd_notify` support by default. Turning that support off doesn't disable the service at boot.
 
-Turn the feature off for one build and look at the effect:
+Before disabling the feature, inspect the receiver's enabled features and build dependencies:
 
 ```bash
 kas shell kas.yml -c "bitbake-getvar -r udp-listener PACKAGECONFIG && bitbake-getvar -r udp-listener --value DEPENDS"
@@ -37,19 +35,16 @@ kas shell kas.yml -c "bitbake-getvar -r udp-listener PACKAGECONFIG && bitbake-ge
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake-getvar -r udp-listener PACKAGECONFIG && bitbake-getvar -r udp-listener --value DEPENDS" -->
 
-Add this block to `local_conf_header` in `kas.yml`, run the command again and compare:
+Look for `systemd` in both lists. Add this block to `local_conf_header` in `kas.yml`, run the command again and compare:
 
 ```yaml
   no-sd-notify: |
     PACKAGECONFIG:remove:pn-udp-listener = "systemd"
 ```
 
-Neither `PACKAGECONFIG` nor `DEPENDS` now includes `systemd`.
-`bitbake-getvar` also shows the file and line that set each value.
-Remove the block after the exercise.
+The `systemd` feature should disappear from `PACKAGECONFIG` and its dependency from `DEPENDS`. For `PACKAGECONFIG`, `bitbake-getvar` also shows the file and line that set the value. Remove the block after the exercise.
 
-The same mechanism controls other recipes.
-Check which features `curl` builds with:
+Use the same approach to check which features `curl` builds with:
 
 ```bash
 kas shell kas.yml -c "bitbake-getvar -r curl PACKAGECONFIG"
@@ -71,7 +66,9 @@ One recipe produces several packages. For a library recipe these are typically:
 | `${PN}-staticdev` | static libraries |
 | `${PN}-doc` | documentation |
 
-`PACKAGES` gives the order in which `FILES` patterns claim files under `${D}`. The first match wins. Installing a shared library does not normally install its headers. Build `curl` before querying its package data.
+BitBake considers packages in `PACKAGES` order. Each file under `${D}` goes to the first package whose `FILES` pattern matches its path. Since headers usually go into a separate package, installing a shared library doesn't normally install its headers.
+
+Build `curl` first so its package data is available. Then list the packages and find the one that contains the header:
 
 ```bash
 kas shell kas.yml -c "bitbake curl"
@@ -81,10 +78,9 @@ kas shell kas.yml -c "oe-pkgdata-util find-path /usr/include/curl/curl.h"
 
 <!-- OUTPUT: kas shell kas.yml -c "oe-pkgdata-util list-pkgs -p curl" -->
 
-The list contains the library package and its `-dev` and `-dbg` packages.
-The `-dev` package contains `curl/curl.h`.
+Look for `-dev` and `-dbg` alongside the library package. The last command should show that `curl/curl.h` belongs to the `-dev` package.
 
-Find which package installs a file:
+Now find which package installs the receiver executable:
 
 ```bash
 kas shell kas.yml -c "oe-pkgdata-util find-path /usr/bin/udp-listener"
@@ -92,15 +88,15 @@ kas shell kas.yml -c "oe-pkgdata-util find-path /usr/bin/udp-listener"
 
 <!-- OUTPUT: kas shell kas.yml -c "oe-pkgdata-util find-path /usr/bin/udp-listener" -->
 
-The file belongs to `udp-listener`.
-
-The `oe-pkgdata-util` commands read package data. Build the recipe first.
+The file belongs to `udp-listener`. We built that recipe in M2.02, so `oe-pkgdata-util` already has the data it needs.
 
 To put debug symbols or headers into a development image, use image features:
 
 ```bitbake
 EXTRA_IMAGE_FEATURES += "dbg-pkgs dev-pkgs"
 ```
+
+The package is only part of it: the service also needs an account to run under. That's the next lesson.
 
 ---
 

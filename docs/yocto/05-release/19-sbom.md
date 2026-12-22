@@ -1,9 +1,6 @@
 # M5.03. Manifests, license reports and SBOM
 
-You need to know exactly what is in an image: packages, versions and licenses.
-A customer or an auditor asks for this list.
-
-Yocto writes three kinds of reports for every image:
+Return to a terminal with kas where you haven't loaded the SDK environment. We'll use three reports to identify the packages in each image, their versions and their licenses:
 
 | Report | Content |
 | --- | --- |
@@ -23,11 +20,10 @@ find build/tmp/deploy -name 'trading-screen-image*.spdx.json'
 
 <!-- OUTPUT: find build/tmp/deploy -name 'trading-screen-image*manifest*' ... -->
 
-The image SBOM belongs in `tmp/deploy/images/MACHINE/`. Use the build metadata to select the manifest rather than guessing the timestamp.
-
-For each build, check the manifest for that exact image.
+The image SBOM lives in `tmp/deploy/images/MACHINE/`. The loop below looks up the manifest name and directory for each variant on both architectures. It reads existing files, so you may be comparing builds from M3 and M4. If one of the images is missing, the loop stops there. To compare a single release, build all four images from the same revision first.
 
 ```bash
+(
 for machine in qemux86-64 qemuarm64; do
   cfg=kas.yml
   if [ "$machine" = qemuarm64 ]; then cfg=kas-qemuarm64.yml; fi
@@ -39,12 +35,14 @@ for machine in qemux86-64 qemuarm64; do
       grep -E '^(udp-listener|quote-generator|quote-collector|quote-screen|trading-common) ' \"\$dir/\$name.manifest\"" || exit 1
   done
 done
-
+)
 ```
 
 <!-- OUTPUT: package lists from all four image manifests -->
 
-Both images need `quote-screen` and `trading-common`. Only `screen` needs `udp-listener` and `quote-generator`. Only `standalone` needs `quote-collector`.
+Both images need `quote-screen` and `trading-common`. The feed determines the rest: only `screen` needs `udp-listener` and `quote-generator`, while only `standalone` needs `quote-collector`.
+
+Now locate the SBOMs for those images:
 
 ```bash
 find build/tmp/deploy/images -name 'trading-*.spdx.json'
@@ -54,17 +52,15 @@ Match the report to the current image and machine. Older reports may still be pr
 
 ## Changes between builds: `buildhistory`
 
-`buildhistory` stores the image content in a Git repository after every build.
-Add it to `local_conf_header`:
+To compare successive images, enable `buildhistory`. It records information about the image contents in a Git repository after each build. Add this block under the existing `local_conf_header:` key in `kas.yml`:
 
 ```yaml
-local_conf_header:
   buildhistory: |
     INHERIT += "buildhistory"
     BUILDHISTORY_COMMIT = "1"
 ```
 
-After two builds, compare them:
+Build the image, change the package selection and build it again. Compare the two versions:
 
 ```bash
 kas shell kas.yml:kas/trading-screen.yml -c "buildhistory-diff"
@@ -76,8 +72,7 @@ The output lists added and removed packages and changes in their size or version
 
 **Buildroot (not a Yocto step)**
 
-`make legal-info` writes `output/legal-info/` with the manifest, license texts and source archives.
-`make show-info` prints package data as JSON.
+Next we'll build the same terminal with Buildroot. There, `make legal-info` writes the manifest, license texts and source archives to `output/legal-info/`, while `make show-info` prints package data as JSON.
 
 ---
 

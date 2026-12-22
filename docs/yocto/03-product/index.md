@@ -4,7 +4,7 @@ title: M3. The product
 
 # M3. The product
 
-Connect two writers to the same screen. Each image ships just one feed.
+We'll build two images with the same quote screen. One generates prices locally and sends them over UDP. The other fetches quotes over HTTPS. In both images the screen reads from a named pipe, so switching feeds requires no changes to the screen.
 
 - [M3.01. Exercise: generator, FIFO, parser and screen](10-fifo.md)
 - [M3.02. Exercise: HTTPS collector with libcurl](11-https.md)

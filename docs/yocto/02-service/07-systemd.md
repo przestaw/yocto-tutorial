@@ -1,8 +1,8 @@
 # M2.04. systemd
 
-The receiver has to start at boot and restart after a crash.
+We'll build an image in which systemd starts the receiver at boot and restarts it after a crash. We'll also check that the running process is actually listening.
 
-Look at the explicit choice in `kas.yml`:
+In `kas.yml` we select systemd as the init system:
 
 ```yaml
 local_conf_header:
@@ -10,7 +10,7 @@ local_conf_header:
     INIT_MANAGER = "systemd"
 ```
 
-The unit `udp-listener.service` in the repository:
+The `udp-listener.service` unit tells systemd how to start the program and what to do if it fails:
 
 ```ini
 [Unit]
@@ -30,16 +30,16 @@ RestartSec=2
 WantedBy=multi-user.target
 ```
 
-The recipe connects the unit to the package:
+After a failure, systemd waits two seconds before restarting the receiver. To start it at boot as well, the recipe associates the unit with the package and enables automatic startup:
 
 ```bitbake
 SYSTEMD_SERVICE:${PN} = "udp-listener.service"
 SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 ```
 
-The `systemd` class enables the unit when the image is assembled.
+The `systemd` class enables the unit during image assembly, but we still need to include the package in the image.
 
-`Type=simple` does not wait for `sd_notify`. In `main.cpp`, the listener prints its startup message only after `bind` and `IP_ADD_MEMBERSHIP` succeed. Check the journal as well as the service state. To see why the service is present in this particular image, open `meta-przestaw/recipes-core/images/przestaw-image.bb`:
+Open `meta-przestaw/recipes-core/images/przestaw-image.bb` and look for the receiver in `IMAGE_INSTALL`:
 
 ```bitbake
 SUMMARY = "Minimal systemd image with the udp-listener C++ service"
@@ -73,7 +73,9 @@ kas shell kas.yml -c "runqemu qemux86-64 przestaw-image nographic slirp"
 
 <!-- OUTPUT: kas build kas.yml (last lines) -->
 
-Check the service in the guest:
+With `Type=simple`, systemd doesn't wait for the receiver to signal readiness via `sd_notify`. But in `main.cpp` the receiver logs its startup message only after it binds the socket to the port (`bind`) and joins the multicast group (`IP_ADD_MEMBERSHIP`).
+
+That's why you need both the service status and the journal for this boot. In QEMU, run:
 
 ```text
 # systemctl status udp-listener
@@ -82,16 +84,17 @@ Check the service in the guest:
 
 <!-- OUTPUT: systemctl status udp-listener; journalctl -u udp-listener -b (guest) -->
 
-The status shows `active (running)`.
-The journal contains the line `udp-listener: listening on 239.255.0.1:5000`.
+`active (running)` tells you the process is running. The journal entry `udp-listener: listening on 239.255.0.1:5000` confirms it started listening.
 
-In QEMU:
+Still in QEMU, check whether the service is set to start on every boot:
 
-```bash
-systemctl is-enabled udp-listener
+```text
+# systemctl is-enabled udp-listener
 ```
 
 `enabled` confirms automatic startup. If the service failed to bind the socket, [check its journal](../05-release/21-errors.md).
+
+systemd can manage the receiver even if the program doesn't link against its library. Next we'll see how using libsystemd affects build dependencies.
 
 ---
 

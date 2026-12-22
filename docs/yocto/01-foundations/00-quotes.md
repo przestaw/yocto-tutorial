@@ -1,6 +1,8 @@
 # M1.01. Where the quotes come from
 
-A buyer offers 100.01. A seller wants 100.03. How wide is the spread, and when did we last hear from either of them? Start with one line on standard input. All you need for now is Linux and Python 3.10 or newer.
+A buyer bids 100.01 and a seller asks 100.03. The difference between the ask and the bid is the spread: 0.02 here. Before we display it, we'll check that both prices make sense and the quote is still current.
+
+For now, all you need is Linux and Python 3.10 or newer. Clone the repository and check out the code for the first module:
 
 ```bash
 git clone --branch master https://github.com/przestaw/yocto-tutorial.git
@@ -8,7 +10,7 @@ cd yocto-tutorial
 git switch --detach m1-first-image
 ```
 
-Run commands from the checkout root. The parser below is already in the first snapshot. Read it, then try the two inputs.
+The tag `m1-first-image` points to a commit that already includes the parser. With `--detach` you can inspect it without switching to a branch. Run the remaining commands from the checkout root.
 
 Every quote is one ASCII line:
 
@@ -16,11 +18,11 @@ Every quote is one ASCII line:
 v1,SYMBOL,BID,ASK,UNIX_MS
 ```
 
-`v1` is the format version. `UNIX_MS` is the quote time in milliseconds since the Unix epoch.
+After the format version (`v1`) and instrument symbol (`AAA`, `BBB` or `CCC`), the sender gives the best bid and ask, in that order. All three instruments are fictitious. The last field, `UNIX_MS`, records the quote time in milliseconds since the Unix epoch.
 
-The sender supplies the best bid and ask, in that order. We use three fictitious instruments. A datagram holds one record without a newline. In a file or named pipe, LF ends each record.
+The parser subtracts that timestamp from the current time (`now - stamp`). It rejects quotes from the future and anything older than 15 seconds, or 15,000 milliseconds.
 
-`meta-przestaw/recipes-trading/quote-screen/files/quotes.py`:
+Here's how `meta-przestaw/recipes-trading/quote-screen/files/quotes.py` checks those conditions:
 
 ```python
 import math
@@ -58,6 +60,8 @@ if __name__ == "__main__":
             print(f"{symbol} spread={ask - bid:.2f}")
 ```
 
+Feed the parser two lines on standard input: a quote with the current timestamp and a line that doesn't match the format.
+
 ```bash
 printf 'v1,AAA,100.01,100.03,%s\nbad line\n' "$(date +%s%3N)" |
   python3 meta-przestaw/recipes-trading/quote-screen/files/quotes.py
@@ -65,17 +69,23 @@ printf 'v1,AAA,100.01,100.03,%s\nbad line\n' "$(date +%s%3N)" |
 
 <!-- OUTPUT: printf ... | python3 meta-przestaw/recipes-trading/quote-screen/files/quotes.py -->
 
-Check the subtraction: the spread should be 0.02. The second line should be rejected. Try `NaN` instead of the bid. Comparing it with zero alone would miss the error. These floats are for display, not settlement.
+Check that the first line gives a spread of 0.02 and the parser rejects the second. We use floating point for display, not settlement.
 
-Now try a quote from the Unix epoch. Timestamps are in milliseconds.
+Try `NaN` as the bid. Even `0 < bid` alone would reject it because the comparison returns `False`. Now restore the bid and use `inf` as the ask. This time `0 < bid <= ask` is true despite the infinite price. That's why the parser checks both prices with `math.isfinite`.
+
+Finally, keep the prices valid but set the timestamp to zero:
 
 ```bash
 printf 'v1,AAA,1,2,0\n' | python3 meta-przestaw/recipes-trading/quote-screen/files/quotes.py
 ```
 
-The parser rejects the expired timestamp.
+The parser rejects this quote too: the Unix epoch began well over 15 seconds ago.
 
-What happens when you close the screen? The receiver keeps running but drops quotes while nobody is reading. When you return, you see the next update instead of a backlog of old prices.
+In the finished terminal, one of two C++ programs will supply the quotes. The first receives multicast traffic over UDP (User Datagram Protocol), one quote per datagram with no trailing newline. The second fetches quotes over HTTPS, which protects the HTTP connection with TLS (Transport Layer Security).
+
+Both pass quotes to the screen through a named pipe, or FIFO (first in, first out). In the pipe, as in a file, LF marks the end of each record.
+
+The receiver opens the FIFO for writing in nonblocking mode. If you close the screen, no reader is left and `open()` fails at once. The receiver drops that quote and keeps running. When you reopen the screen, you see the next update rather than a backlog of old prices.
 
 ```text
 trading-screen-image (offline)
@@ -96,19 +106,15 @@ trading-standalone-image (online)
                      /run/trading/quotes.fifo --> quote-screen (same parser)
 ```
 
-UDP is the User Datagram Protocol.
-A FIFO (first in, first out) is a named pipe in the file system.
-HTTPS is HTTP over TLS (Transport Layer Security).
-
-We will build both images for `qemux86-64` and `qemuarm64` with Yocto Project 6.0 Wrynose (LTS), BitBake 2.18 and kas. Both feeds are under our control. [Lesson M5.04](../05-release/20-buildroot.md) packages the same sources with Buildroot.
+We'll run both feeds ourselves and build both images for `qemux86-64` and `qemuarm64` with Yocto Project 6.0 Wrynose (LTS), BitBake 2.18 and kas. [Lesson M5.04](../05-release/20-buildroot.md) packages the same sources with Buildroot.
 
 ## Following the code
 
-Start at [m1-first-image](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image). For each module you can inspect the finished files or make your own changes on a new branch. Before switching tags, save your edits on that branch and check that `git status --short` is empty. Never overwrite an exercise to get to the next lesson.
+Each module has a tag, starting with [m1-first-image](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image). To work through the exercises yourself, create a branch before editing. Commit your changes there and check that `git status --short` prints nothing before switching tags.
 
 Use `git log --reverse --oneline m1-first-image..m2-service` to see how the service was added. Compare any two stages with `git diff m2-service m3-product -- meta-przestaw`.
 
-From M3 on, issue your own certificate as shown in [lesson M3.02](../03-product/11-https.md) before running BitBake. Keep the private key outside Git.
+Once your checkout includes the HTTPS collector recipe, BitBake expects its certificate even if you're building the UDP image. Before running BitBake, issue the certificate as shown in [lesson M3.02](../03-product/11-https.md). Keep the private key outside Git.
 
 ## Conventions
 
@@ -117,6 +123,8 @@ From M3 on, issue your own certificate as shown in [lesson M3.02](../03-product/
 - Commands that start with `#` in a text block run inside the QEMU guest.
 
 ![Yocto architecture: layers, recipes, BitBake and image](../img/yocto-architecture.svg)
+
+The parser now runs on the host. Next we'll set up that same machine to build the Linux system for the terminal.
 
 ---
 

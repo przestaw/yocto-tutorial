@@ -1,19 +1,16 @@
 # M3.02. Exercise: HTTPS collector with libcurl
 
-The standalone image has no generator.
-It fetches quotes from an HTTPS source and writes them to the same FIFO.
-The same `quote-screen` reads them.
+In the standalone image we'll replace the generator and UDP receiver with a C++ collector. It uses libcurl to fetch quotes over HTTPS and writes them to the same FIFO.
 
-The source returns plain text, one `v1,...` line per quote.
-The collector does not check the lines. `quote-screen` checks them.
+The server returns plain text, one `v1,...` line per quote. Since the format hasn't changed, we can leave validation to `quote-screen`.
 
-Create the directory:
+In each host terminal, work from the tutorial root, the directory containing `kas.yml`. Create the collector directory:
 
 ```bash
 mkdir -p meta-przestaw/recipes-trading/quote-collector/files
 ```
 
-Copy the header from [lesson M3.01](../03-product/10-fifo.md) after every edit, so both build systems see the same implementation. Work from the tutorial root (the directory containing `kas.yml`) in each host terminal. The server and its private key stay in `$HOME/quote-lab`. Only the public certificate goes into the standalone images.
+Copy the header from [lesson M3.01](../03-product/10-fifo.md) and repeat the copy after each edit so both build systems see the same implementation. Keep the server and its private key in `$HOME/quote-lab`. Only the public certificate goes into the standalone images.
 
 ```bash
 files=meta-przestaw/recipes-trading/quote-collector/files
@@ -21,7 +18,7 @@ cp meta-przestaw/recipes-apps/udp-listener/files/fifo.hpp "$files/"
 mkdir -p -m 700 "$HOME/quote-lab"
 ```
 
-Issue a self-signed certificate once for the lab, not once per build. This block replaces the key and certificate:
+Issue a self-signed certificate once for the lab, not once per build. It covers two ways to reach the same server: `127.0.0.1` on the host and `10.0.2.2` from the guest with QEMU's user-mode networking. Running this block again replaces the key and certificate:
 
 ```bash
 files=meta-przestaw/recipes-trading/quote-collector/files
@@ -30,7 +27,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=localhost \
   -keyout "$HOME/quote-lab/server.key" -out "$files/lab.pem"
 ```
 
-Save this as `$HOME/quote-lab/feed.py`:
+Each request returns the same prices for `AAA` with a fresh timestamp. Save this as `$HOME/quote-lab/feed.py`:
 
 The finished example is also in `tools/feed.py` at M3.
 
@@ -71,9 +68,11 @@ openssl x509 -in "$files/lab.pem" -noout -dates -ext subjectAltName -checkend 86
   python3 "$HOME/quote-lab/feed.py"
 ```
 
-Check the dates and both IP addresses. If less than a day remains, stop the server, repeat the issuance block and restart it. Rebuild and reboot every standalone image you use (Yocto: chapters M3.03 and M4.04; Buildroot: [lesson M5.04](../05-release/20-buildroot.md), `quote-collector-dirclean` first). Compare `sha256sum "$files/lab.pem"` on the host with `sha256sum /etc/quote-lab.pem` in each guest. An old guest still trusts the old certificate.
+Check the validity dates and both IP addresses in the Subject Alternative Name (SAN) field. If less than a day remains, stop the server, issue a new certificate and restart the server.
 
-Leave the server running. From another host terminal try the same request twice. The first must fail certificate verification, the second must return a fresh record. A refused connection does not count as a negative TLS test.
+Each old image still trusts the previous certificate, so rebuild and reboot every standalone image you use. For Yocto, follow M3.03 and M4.04. For Buildroot, run `quote-collector-dirclean` first (see [lesson M5.04](../05-release/20-buildroot.md)). Compare `sha256sum "$files/lab.pem"` on the host with `sha256sum /etc/quote-lab.pem` in each guest. The checksums should match.
+
+Leave the server running. From another host terminal send the same request twice, first without specifying a certificate and then with the lab certificate:
 
 ```bash
 curl -fsS https://localhost:8443/quotes
@@ -82,9 +81,11 @@ curl -fsS --cacert meta-przestaw/recipes-trading/quote-collector/files/lab.pem h
 
 <!-- OUTPUT: curl -fsS https://localhost:8443/quotes; curl -fsS --cacert .../lab.pem https://localhost:8443/quotes -->
 
-The second request should return a fresh `AAA` quote. If verification still fails, check the server address against the certificate’s SAN.
+The first request should fail certificate verification. A refused connection doesn't count: the client never reached verification. The second request should return a fresh `AAA` quote. If verification still fails, check the server address against the certificate's SAN.
 
 ## The C++ collector
+
+A failed transfer can leave part of a quote in the buffer. We clear it before each request and write to the FIFO only after a successful transfer with HTTP status 200 and a trailing newline.
 
 `meta-przestaw/recipes-trading/quote-collector/files/main.cpp`:
 
@@ -141,7 +142,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-`CURLOPT_PROTOCOLS_STR` needs libcurl 7.85 or newer. Leave peer and hostname checks enabled. Only the lab collector trusts `lab.pem`. For a public service point `CA_FILE` at the distribution bundle instead. A failed transfer or non-200 response must never put a partial quote on the screen.
+We restrict transfers to HTTPS with `CURLOPT_PROTOCOLS_STR`, which requires libcurl 7.85 or newer. Leave peer and hostname checks enabled. Trust `lab.pem` only in the lab. For a public service, point `CA_FILE` at the distribution's certificate bundle instead.
 
 `meta-przestaw/recipes-trading/quote-collector/files/CMakeLists.txt`:
 
@@ -220,10 +221,9 @@ do_install:append() {
 RDEPENDS:${PN} = "ca-certificates trading-common"
 ```
 
-`DEPENDS = "curl"` puts the headers and CMake files of libcurl in the recipe sysroot.
-The `RDEPENDS` list has no libcurl. BitBake adds the library package from the `NEEDED` entry of the binary.
-`ca-certificates` and `trading-common` are data, not libraries, so they are listed by hand.
-`inherit pkgconfig` is there because CMake's `FindCURL` module can call `pkg-config`.
+To build the collector we need libcurl's headers and CMake files. `DEPENDS = "curl"` puts them in the recipe sysroot. We also use `inherit pkgconfig` because CMake's `FindCURL` module can call `pkg-config`.
+
+At run time we need the library itself. We leave it out of `RDEPENDS` because BitBake reads the binary's `NEEDED` entry and adds the library package automatically. That won't catch data or configuration dependencies, so we list `ca-certificates` and `trading-common` explicitly.
 
 Build the recipe and read its run-time dependencies:
 
@@ -237,7 +237,7 @@ Look for the libcurl package, `ca-certificates` and `trading-common`.
 
 ## Run the collector on the host
 
-Create the FIFO before opening the screen. Run this block in the first terminal.
+Leave the server running and open two more terminals. In the first, build the collector and create the FIFO before starting the screen:
 
 ```bash
 files=meta-przestaw/recipes-trading/quote-collector/files
@@ -252,7 +252,7 @@ In a second terminal, start the reader:
 python3 meta-przestaw/recipes-trading/quote-screen/files/quote-screen.py --input quotes.fifo
 ```
 
-Back in the first terminal, run one command at a time. The system trust store should reject the lab certificate. Stop the collector with Ctrl-C, then use your own certificate. Check that `forwarded` rises and `AAA` stays fresh.
+Back in the first terminal, run only the first command. The collector uses the system trust store, so it should reject the lab certificate. Stop it with Ctrl-C, then run the second command to use your own certificate:
 
 ```bash
 ./build-collector/quote-collector https://localhost:8443/quotes /etc/ssl/certs/ca-certificates.crt quotes.fifo
@@ -260,6 +260,8 @@ Back in the first terminal, run one command at a time. The system trust store sh
 ```
 
 <!-- OUTPUT: ./build-collector/quote-collector https://localhost:8443/quotes "$files/lab.pem" quotes.fifo -->
+
+If `forwarded` increases and the age of `AAA` keeps dropping back down, the same screen is now receiving quotes over HTTPS. Next we'll build a separate image for each feed.
 
 ---
 

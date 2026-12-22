@@ -4,9 +4,9 @@ title: M5. Workflow and release
 
 # M5. Workflow and release
 
-Trace a changed binary, build with the SDK and audit what ships. Compare the result with a Buildroot build.
+We'll change the receiver and check in QEMU that the new binary actually ran. Then we'll build an application outside BitBake with the SDK, inspect what ships in the release and compare it with the Buildroot version.
 
-- [M5.01. `devtool`: edit, build and deploy](17-devtool.md)
+- [M5.01. `devtool`: edit, build and test in QEMU](17-devtool.md)
 - [M5.02. SDK for application developers](18-sdk.md)
 - [M5.03. Manifests, license reports and SBOM](19-sbom.md)
 - [M5.04. The same product in Buildroot](20-buildroot.md)

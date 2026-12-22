@@ -1,10 +1,12 @@
 # Yocto for C++ developers: a quote terminal
 
-Build a Linux quote terminal for x86-64 and ARM64. One image listens to UDP multicast. The other fetches quotes over HTTPS. Both use the same Python screen. Each module ends with a lab in QEMU.
+We'll use Yocto to build two versions of a Linux quote terminal. In one, a C++ program listens for quotes over UDP multicast. In the other, it fetches them over HTTPS. The same Python program displays prices in both.
+
+We'll start with a minimal x86-64 system. Once the terminal works, we'll build both images for ARM64 too. Each module ends with a lab in QEMU.
 
 ## Requirements
 
-You need C++20, a Linux shell, Git and Ubuntu 24.04 or 26.04. No prior Yocto experience is required. Check the [host requirements](01-foundations/01-host.md) before the first build.
+The course assumes you're comfortable with C++20, the Linux shell and Git. We'll cover Yocto from scratch and build on Ubuntu 24.04 or 26.04. Check the [host requirements](01-foundations/01-host.md) before the first build.
 
 [przestaw/yocto-tutorial](https://github.com/przestaw/yocto-tutorial/tree/master) · [Start with lesson M1.01](01-foundations/00-quotes.md)
 

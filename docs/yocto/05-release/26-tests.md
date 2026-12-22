@@ -1,6 +1,6 @@
 # M5.10. Test the boot with `testimage` and the parser with `ptest`
 
-Can `operator` read a quote after a cold boot? Does the parser reject a quote just one millisecond too old? Test the first with a live feed and the second with a fixed clock.
+We'll automate two checks. The first uses a live feed to verify that `operator` can read a quote after boot. The second uses a fixed clock to test whether the parser rejects a quote just one millisecond too old.
 
 ## 1. Select the test image
 
@@ -17,9 +17,13 @@ cat kas/tests.yml
 kas build "$cfg"
 ```
 
-`IMAGE_CLASSES` adds the `testimage` task. `TEST_RUNQEMUPARAMS` selects user-mode networking (`slirp`). `TEST_SUITES` selects `ping ssh trading_screen ptest`. With `slirp`, `ping` detects localhost and returns without probing the guest. The SSH test runs a command inside the guest.
+In this configuration, `IMAGE_CLASSES` adds the `testimage` task and `TEST_RUNQEMUPARAMS` selects user-mode networking (`slirp`). `TEST_SUITES` lists the tests to run: `ping ssh trading_screen ptest`.
+
+With `slirp`, `ping` recognizes localhost and returns without probing the guest. The SSH test is the first to run a command inside it.
 
 ## 2. Check the boot without starting either service by hand
+
+Open the test and look at how it determines whether both services started at boot:
 
 ```bash
 cat meta-przestaw/lib/oeqa/runtime/cases/trading_screen.py
@@ -27,9 +31,11 @@ cat meta-przestaw/lib/oeqa/runtime/cases/trading_screen.py
 
 The host runs `TradingScreenTest.test_screen_boot` after the SSH check. `self.target.run()` returns the exit status and output of a guest command. The test polls `systemctl is-active` separately for `quote-generator.service` and `udp-listener.service`. A single call with both names succeeds if **either** unit is active.
 
-An active process may still be waiting for data. The test switches to `operator`, checks that `/run/trading/quotes.fifo` is a named pipe and waits for a line starting with `v1` and a known symbol. A timeout fails the check. This exercises multicast, the listener and FIFO permissions, not screen rendering.
+An active process may still be waiting for data. The test switches to `operator`, checks that `/run/trading/quotes.fifo` is a named pipe and reads one line. The test fails if the read times out or the first line doesn't start with `v1,AAA,`, `v1,BBB,` or `v1,CCC,`. This checks multicast, the listener and FIFO permissions, not screen rendering.
 
 ## 3. Test the installed parser
+
+Trace how the parser test gets into the image and which copy of the parser it loads:
 
 ```bash
 app=meta-przestaw/recipes-trading/quote-screen
@@ -38,15 +44,19 @@ cat "$app/quote-screen_1.0.bbappend" "$app/files/run-ptest"
 
 The append inherits `ptest` and adds `run-ptest` to `SRC_URI`. With `ptest` in `DISTRO_FEATURES`, Wrynose installs the script under `PTEST_PATH`. The overlay adds `quote-screen-ptest` and `ptest-runner` to this image, not every package's tests.
 
-`run-ptest` imports `quotes.py` from `/usr/share/quote-screen` in the guest. It passes `20000` as the current time in milliseconds. By the [lesson M1.01 rule](../01-foundations/00-quotes.md), a timestamp of `5000` is still valid, while `4999` is too old. A fresh quote with bid above ask must also fail validation. Each case prints `PASS:` or `FAIL:`. A mismatch makes the script exit nonzero.
+`run-ptest` imports `quotes.py` from `/usr/share/quote-screen` in the guest. It passes `20000` as the current time in milliseconds. By the [lesson M1.01 rule](../01-foundations/00-quotes.md), a timestamp of `5000` makes the quote exactly 15 seconds old and still valid. At `4999` it's one millisecond too old.
+
+The parser must also reject a fresh quote with the bid above the ask. The script prints `PASS:` or `FAIL:` for each case and exits with a nonzero status if any result differs from what's expected.
 
 ## 4. Run both checks
+
+Don't start another QEMU instance or open a second FIFO reader. One command runs both checks:
 
 ```bash
 kas shell "$cfg" -c 'bitbake -c testimage trading-screen-image'
 ```
 
-`testimage` starts QEMU, runs the selected tests and stops the guest. The `ptest` suite invokes `ptest-runner` over SSH. Do not start a second QEMU instance or open a second FIFO reader.
+`testimage` starts QEMU, runs the selected tests and stops the guest. The `ptest` suite invokes `ptest-runner` over SSH. Read its log:
 
 ```bash
 kas shell "$cfg" -c '
@@ -55,9 +65,9 @@ kas shell "$cfg" -c '
 '
 ```
 
-Require a successful task and a passing `test_screen_boot` in the current run. In the `quote-screen` section of the runner log, check that `age-limit`, `too-old` and `crossed` all passed. A missing section or a skipped check is not evidence that the parser works.
+In this run, the task must succeed and `test_screen_boot` must pass. In the `quote-screen` section of the runner log, check that `age-limit`, `too-old` and `crossed` all passed. A missing section or a skipped check is not evidence that the parser works.
 
-To see which test catches a regression, change `<= 15_000` to `< 15_000` in `files/quotes.py` under `quote-screen`. Repeat the build and `testimage` with the same configuration. Only `age-limit` should fail among the three parser cases. Restore the inclusive comparison and repeat both commands.
+Now introduce a bug. Change `<= 15_000` to `< 15_000` in `files/quotes.py` under `quote-screen`. Repeat the build and `testimage` with the same configuration. Only `age-limit` should fail among the three parser cases because the parser now rejects quotes exactly 15 seconds old. Restore the inclusive comparison, repeat both commands and check that all three pass again.
 
 If SSH never connects, check the current `qemu_boot_log.*` in `TEST_LOG_DIR` and the image login settings before investigating the parser. If a service never becomes active, inspect the journal excerpt in the failed test. Do not use an old `ptest_log` after a boot failure.
 
@@ -77,7 +87,7 @@ Wrynose sources: [testimage](https://github.com/openembedded/openembedded-core/b
 
 ??? question "Why pass a fixed time instead of waiting 15 seconds?"
 
-    A fixed time tests the exact cutoff and the next millisecond without depending on scheduling.
+    With a fixed clock we can check the exact cutoff and one millisecond beyond it. The result doesn't depend on when the system schedules the test again.
 
 ---
 

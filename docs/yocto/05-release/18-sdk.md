@@ -1,10 +1,8 @@
 # M5.02. SDK for application developers
 
-How do you build `quote-collector` outside BitBake with the same compiler and libraries used for the image?
-That person does not run BitBake.
+We'll build `quote-collector` outside BitBake using the same compiler and libraries we used for the image.
 
-The SDK (software development kit) is a self-installing script.
-It contains the cross compiler and a sysroot with the libraries and headers of the image.
+An application developer can do this with a software development kit (SDK). We'll supply it as a script that installs the cross compiler, libraries and headers.
 
 Build the SDK for the standalone image:
 
@@ -15,9 +13,11 @@ ls build/tmp/deploy/sdk/
 
 <!-- OUTPUT: ls build/tmp/deploy/sdk/ -->
 
-The directory contains an installer that ends in `.sh`.
+Look for an installer ending in `.sh`.
 
-Open a clean shell in the repository. Select exactly one ARM64 installer from the listing. Source its environment only in this shell. The native sysroot holds tools that run on the host. The target sysroot holds the headers and libraries that must match the guest.
+Open a clean shell in the repository. When prompted, enter the path to one ARM64 installer from the listing. Source its environment only in this shell.
+
+Note the two paths the shell prints. The native sysroot holds tools that run on the host, while the target sysroot holds headers and libraries that must match the guest.
 
 ```bash
 read -r -p 'SDK installer path: ' installer
@@ -36,7 +36,19 @@ file build-sdk-arm64/quote-collector
 
 <!-- OUTPUT: file build-sdk-arm64/quote-collector -->
 
-Check for an AArch64 ELF and libcurl paths under the target sysroot. If the toolchain file is missing, add `TOOLCHAIN_HOST_TASK:append = " nativesdk-cmake"` to the SDK configuration. If headers are missing, use the package from [lesson M2.05](../02-service/08-packages.md) in `TOOLCHAIN_TARGET_TASK:append`. Regenerate and reinstall the SDK before retrying in a clean build directory.
+Check that the libcurl paths point into the target sysroot and the resulting executable is an AArch64 ELF file.
+
+If the SDK is missing a tool or headers, add a separate `sdk:` block under `local_conf_header:` in `kas.yml`. The ARM64 configuration includes this file. Add only the lines you need:
+
+```yaml
+  sdk: |
+    TOOLCHAIN_HOST_TASK:append = " nativesdk-cmake"
+    TOOLCHAIN_TARGET_TASK:append = " curl-dev"
+```
+
+The first line adds the CMake toolchain file, the second the curl headers. Check the name of the header package as in [lesson M2.05](../02-service/08-packages.md). Keep the leading space inside the quotes: `:append` doesn't insert a separator. Regenerate and reinstall the SDK, then retry in a clean build directory.
+
+The SDK shows what we compile against. The manifests in the next lesson show what actually ended up in the image.
 
 ---
 

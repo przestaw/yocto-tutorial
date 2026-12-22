@@ -1,11 +1,10 @@
 # M2.06. Services without root
 
-The service reads network data. If the service runs as root, a bug can put the entire system at risk.
-The image also needs a person to log in without root.
-
-The repository uses two ways to create users.
+The receiver doesn't need root privileges to process network data. Running it as root would put the whole system at risk if something went wrong. We'll check that it runs under its own account and see how that differs from the operator's login account.
 
 ## A system user from a recipe (`useradd` class)
+
+The service account should come with the package, so we define it in the receiver recipe:
 
 ```bitbake
 inherit useradd
@@ -19,7 +18,7 @@ The unit runs the program as that user with `User=` and `Group=`.
 
 ## A login user from the image (`extrausers` class)
 
-`przestaw-image.bb` creates the user `operator`:
+The login account doesn't belong to the receiver package. Instead the image recipe `przestaw-image.bb` creates `operator`:
 
 ```bitbake
 inherit core-image extrausers
@@ -29,28 +28,23 @@ EXTRA_USERS_PARAMS = " \
 "
 ```
 
-The password of `operator` is locked.
-The comment in the image recipe shows how to set a hashed password with `usermod -p`.
+The `operator` password is locked by default. A comment in the image recipe shows how to set a password hash with `usermod -p`.
 
 The system already has an `operator` group. `-g users` selects an existing primary group rather than trying to create one named after the account.
 
 ## A dynamic user from systemd
 
-The new services in chapters M3.01 and M3.02 use `DynamicUser=yes`.
-systemd allocates a user ID when the service starts and frees it when the service stops.
-No recipe has to create that user.
-`DynamicUser=yes` also mounts most of the file system read-only for the service.
-`ReadWritePaths=` opens chosen paths again.
+Not every service needs a permanent account. In M3.01 and M3.02 we'll set `DynamicUser=yes` so systemd allocates a user ID when the service starts and frees it when the service stops. There's no account to create in the recipe.
+
+With `DynamicUser=yes`, most of the filesystem is read-only for the service. `ReadWritePaths=` allows writes at selected paths.
 
 ## Shared group for the FIFO
 
-The FIFO in [lesson M3.01](../03-product/10-fifo.md) belongs to the group `trading`.
-The writer services join it with `SupplementaryGroups=trading`.
-`operator` joins it through `EXTRA_USERS_PARAMS`.
+In the next module several accounts will need access to the same named pipe. The FIFO in [lesson M3.01](../03-product/10-fifo.md) belongs to the group `trading`. The writer services join it with `SupplementaryGroups=trading`, while `operator` joins through `EXTRA_USERS_PARAMS`.
 
 Mode `0750` lets the group traverse the directory but not replace the pipe. `0660` lets **every** group member read and write, including `operator`. Only use this layout for a trusted operator.
 
-Check the users in the running `przestaw-image`:
+Back in the M2 guest running `przestaw-image`, check both accounts:
 
 ```text
 # id udp-listener
@@ -59,15 +53,15 @@ Check the users in the running `przestaw-image`:
 
 <!-- OUTPUT: id udp-listener; id operator (guest) -->
 
-`udp-listener` runs as the user `udp-listener`, not as `root`.
+The commands show the user ID and groups for `udp-listener` and `operator` respectively. The existence of a service account doesn't prove the receiver runs under it rather than as `root`.
 
-In QEMU, compare the process UID with the account UID:
+In QEMU, compare the process user ID (UID) with the service account UID:
 
-```bash
-pid=$(systemctl show -p MainPID --value udp-listener) && test "$pid" -gt 0 && grep '^Uid:' "/proc/$pid/status" && id -u udp-listener
+```text
+# pid=$(systemctl show -p MainPID --value udp-listener) && test "$pid" -gt 0 && grep '^Uid:' "/proc/$pid/status" && id -u udp-listener
 ```
 
-The effective UID (second number) matches the service account and is not zero.
+The second number is the effective UID. It should be nonzero and match the last command's result. You'll repeat this check just after boot in the lab.
 
 **Buildroot (not a Yocto step)**
 

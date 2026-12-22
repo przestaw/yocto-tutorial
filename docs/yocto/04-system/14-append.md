@@ -1,10 +1,8 @@
 # M4.02. Changing a recipe from another layer: `.bbappend`
 
-The login banner comes from `/etc/issue`. To change it without editing OE-Core, extend `base-files` with a `.bbappend`. The `%` matches any version.
+The login banner comes from `/etc/issue`. To replace it in both images, we'll leave OE-Core alone and extend the `base-files` recipe with a `.bbappend` in our own layer.
 
-Only builds with `OVERRIDES:append = ":przestaw"` in `kas.yml` apply these changes.
-
-`meta-przestaw/recipes-core/base-files/base-files_%.bbappend` in the repository:
+Open `meta-przestaw/recipes-core/base-files/base-files_%.bbappend`. The `%` matches any recipe version:
 
 ```bitbake
 FILESEXTRAPATHS:prepend:przestaw := "${THISDIR}/files:"
@@ -16,13 +14,15 @@ do_install:append:przestaw() {
 }
 ```
 
-`meta-przestaw/recipes-core/base-files/files/issue`:
+The `:przestaw` suffix limits the change to builds with `OVERRIDES:append = ":przestaw"` in `kas.yml`. In those builds, `SRC_URI` includes an extra file, `issue`, and our copy replaces the original at the end of `do_install`.
+
+Here's `meta-przestaw/recipes-core/base-files/files/issue`:
 
 ```text
 przestaw-image (Yocto 6.0 Wrynose) \n \l
 ```
 
-`FILESEXTRAPATHS:prepend` makes BitBake search `files/` of this layer first.
+`FILESEXTRAPATHS:prepend` makes BitBake search this layer's `files/` first.
 `:=` expands `${THISDIR}` at parse time, so it points to the layer, not to OE-Core. Keep the trailing colon to separate search paths.
 
 Check which appends apply to a recipe:
@@ -33,10 +33,8 @@ kas shell kas.yml -c "bitbake-layers show-appends base-files"
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake-layers show-appends base-files" -->
 
-The output lists `meta-przestaw/recipes-core/base-files/base-files_%.bbappend`.
-After boot, the login prompt starts with `przestaw-image (Yocto 6.0 Wrynose)`.
+Look for `meta-przestaw/recipes-core/base-files/base-files_%.bbappend`. Both product images use the same `base-files` recipe, so both currently display `przestaw-image (Yocto 6.0 Wrynose)` before the login prompt.
 
-`base-files` is one recipe for all images, so both product images show the same text.
 On your exercise branch, replace the banner in `issue` with `Lightweight Trading Information Screen \n \l`. Rebuild and boot the image:
 
 ```bash
@@ -44,19 +42,17 @@ kas build kas.yml:kas/trading-screen.yml
 kas shell kas.yml:kas/trading-screen.yml -c "runqemu qemux86-64 trading-screen-image nographic slirp"
 ```
 
-In QEMU:
+In QEMU, read the installed file:
 
-```bash
-cat /etc/issue
+```text
+# cat /etc/issue
 ```
 
-Look for `Lightweight Trading Information Screen` instead of `przestaw-image`.
+Look for `Lightweight Trading Information Screen` instead of `przestaw-image`. Next we'll use another `.bbappend` to add a kernel configuration fragment.
 
 **Buildroot (not a Yocto step)**
 
-Buildroot changes target files with a root file system overlay.
-`buildroot-external/board/przestaw/rootfs-overlay/etc/issue` replaces `/etc/issue`.
-`BR2_ROOTFS_OVERLAY` points to that directory.
+In Buildroot, `BR2_ROOTFS_OVERLAY` points to a directory of files to copy over the root filesystem. Here `buildroot-external/board/przestaw/rootfs-overlay/etc/issue` replaces `/etc/issue`.
 
 ---
 

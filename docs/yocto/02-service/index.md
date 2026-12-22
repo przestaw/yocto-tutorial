@@ -4,7 +4,7 @@ title: M2. Your layer and application
 
 # M2. Your layer and application
 
-Follow one binary from a CMake target to a package and a process owned by a service account.
+We'll build the UDP receiver with CMake, add its package to the image and check that systemd starts it under its own account at boot. First we need a layer for our recipes.
 
 - [M2.01. Your layer: `create-layer` and `layer.conf`](04-layer.md)
 - [M2.02. A recipe for the C++ receiver](05-receiver.md)

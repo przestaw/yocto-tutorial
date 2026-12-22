@@ -1,28 +1,24 @@
 # M4.01. Option: read-only root file system
 
-Save your work on your exercise branch first. The M4 snapshot includes the system changes and ARM64 configuration. Keep the certificate from lesson M3.02.
+Losing power during a write can damage the root filesystem. We'll mount `/` read-only and check that the receiver can still pass quotes through the FIFO.
+
+Save your work on your exercise branch and keep the certificate from lesson M3.02. Create a branch from `m4-arm64`, which already includes the system changes and ARM64 configuration:
 
 ```bash
 git status --short
 git switch -c lab-m4 m4-arm64
 ```
 
-A device that loses power during a write can damage its root file system.
-A read-only root file system removes that risk for `/`.
-
-The `read-only-rootfs` image feature mounts `/` read-only.
-`przestaw-image.bb` contains the line as a comment:
+The `read-only-rootfs` image feature mounts `/` read-only. You may remember this example from `przestaw-image.bb`:
 
 ```bitbake
 # Optional: uncomment to mount the root filesystem read-only at boot.
 # IMAGE_FEATURES += "read-only-rootfs"
 ```
 
-The Security Manual states that every post-install script then has to run at build time, not at first boot.
-Run-time data has to go to `tmpfs` mounts such as `/run` and `/var/volatile`.
-The product writes only to `/run/trading`, which is a `tmpfs`.
+Nothing can write to `/` at first boot. That's why the Security Manual requires all post-install scripts to run when the image is built. Configure accounts before boot too.
 
-Enable the feature for one build with a separate kas file, `kas/read-only.yml`:
+The two product images use `trading-common.inc`, not `przestaw-image.bb`. Leave both files alone. For this exercise, use the existing kas overlay `kas/read-only.yml`:
 
 ```yaml
 header:
@@ -33,12 +29,14 @@ local_conf_header:
     EXTRA_IMAGE_FEATURES += "read-only-rootfs"
 ```
 
+Add it to the kas configuration, build the image and boot it in QEMU:
+
 ```bash
 kas build kas.yml:kas/trading-screen.yml:kas/read-only.yml
 kas shell kas.yml:kas/trading-screen.yml:kas/read-only.yml -c "runqemu qemux86-64 trading-screen-image nographic slirp"
 ```
 
-In the guest:
+On the guest's serial console, check the mount options, try creating a file and look for the pipe:
 
 ```text
 # grep ' / ' /proc/mounts
@@ -48,11 +46,11 @@ In the guest:
 
 <!-- OUTPUT: grep ' / ' /proc/mounts; touch /test-file; ls -l /run/trading/ (guest) -->
 
-Look for `ro` in the mount options for `/`.
-`touch` fails with a read-only file system error.
-The FIFO exists, and `quote-screen` works as before.
+Look for `ro` in the mount options for `/`. The `touch` command should fail with a read-only filesystem error, yet the FIFO should still be there.
 
-Use the serial console and `su`. On a read-only root filesystem, configure accounts before boot.
+The system mounts `/run` and `/var/volatile` separately as writable `tmpfs` filesystems. Our programs write only to `/run/trading`. Start `quote-screen` via `su` as in M3. Quotes should appear as before.
+
+Next we'll change the login banner at build time.
 
 **Buildroot (not a Yocto step)**
 

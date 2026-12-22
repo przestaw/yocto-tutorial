@@ -1,15 +1,15 @@
 # M2.01. Your layer: `create-layer` and `layer.conf`
 
-Start with a clean checkout. This snapshot enables `meta-przestaw` in `kas.yml` and selects `przestaw-image`. Compare it with M1 before creating the practice layer.
+We'll create a practice layer to see how BitBake finds our recipes. Keeping them in a separate layer means we can update OE-Core and Poky without merging our changes into theirs.
+
+Check the working tree first. Switch to the M2 tag only if the first command prints nothing:
 
 ```bash
 git status --short
 git switch --detach m2-service
 ```
 
-Recipes for your product belong in your own layer.
-A layer keeps your changes apart from OE-Core and Poky.
-You update upstream layers without merging your edits into them.
+Compare `kas.yml` with M1. It now enables `meta-przestaw` and selects `przestaw-image` as the build target.
 
 ## Create a layer with `bitbake-layers`
 
@@ -21,9 +21,9 @@ kas shell kas.yml -c "bitbake-layers create-layer ../meta-demo && find ../meta-d
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake-layers create-layer ../meta-demo && find ../meta-demo -type f" -->
 
-`meta-demo/` contains `conf/layer.conf`, a license file, a README and an example recipe.
+The command runs inside `build/`, so `../meta-demo` puts the layer at the root of the checkout, next to `meta-przestaw`. Inside `meta-demo/` you'll find `conf/layer.conf`, a license file, a README and an example recipe.
 
-Delete it after you compare it with `meta-przestaw`:
+Compare it with `meta-przestaw`, then delete only the practice layer:
 
 ```bash
 rm -r meta-demo
@@ -31,7 +31,7 @@ rm -r meta-demo
 
 ## The `meta-przestaw` layer
 
-`meta-przestaw/conf/layer.conf` in the repository:
+Here's how `meta-przestaw/conf/layer.conf` tells BitBake which files belong to our layer:
 
 ```bitbake
 # We have a conf and classes directory, add to BBPATH
@@ -52,15 +52,13 @@ LAYERSERIES_COMPAT_przestaw = "wrynose"
 | Line | Meaning |
 | --- | --- |
 | `BBPATH` | BitBake searches this layer for `conf/` and `classes/` files. |
-| `BBFILES` | Recipes and appends that BitBake parses. |
+| `BBFILES` | Path patterns for the recipes and append files BitBake should parse. |
 | `BBFILE_COLLECTIONS` | The layer name used by the other variables. |
 | `BBFILE_PRIORITY_przestaw` | Order when two layers provide the same recipe. A higher number wins. |
 | `LAYERDEPENDS_przestaw` | The layer needs OE-Core (`core`). |
 | `LAYERSERIES_COMPAT_przestaw` | The layer declares support for the Wrynose release series. |
 
-kas writes `bblayers.conf` on every run.
-`bitbake-layers add-layer` changes that file only until the next kas run.
-To add a layer for good, add it to `repos:` in a kas file.
+A layer's own configuration doesn't make it active. Each time kas runs, it rewrites the list in `bblayers.conf`, overwriting changes made by `bitbake-layers add-layer`. For a permanent addition, list the layer under `repos:` in a kas file.
 
 List the active layers:
 
@@ -70,19 +68,18 @@ kas shell kas.yml -c "bitbake-layers show-layers"
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake-layers show-layers" -->
 
-The list contains `meta`, `meta-poky`, `meta-yocto-bsp` and `meta-przestaw` with priority 6.
+Alongside `meta`, `meta-poky` and `meta-yocto-bsp`, look for `meta-przestaw` with priority 6. BitBake can now find the receiver recipe we'll build next.
 
 **Buildroot (not a Yocto step)**
 
-An external tree plays the role of a layer.
-`buildroot-external/external.desc` declares its name:
+Buildroot uses an external tree in place of a layer. `buildroot-external/external.desc` declares its name:
 
 ```text
 name: PRZESTAW
 ```
 
 `external.mk` includes every `package/*/*.mk`, and `Config.in` adds the package menus.
-Buildroot has no layer priorities. One external tree cannot replace a package from Buildroot itself.
+Buildroot has no layer priorities, so you can't use an external tree to override a built-in package.
 
 ---
 
