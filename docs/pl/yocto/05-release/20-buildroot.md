@@ -1,38 +1,37 @@
 # M5.04. Ten sam produkt w Buildroocie
 
-Zacznij od czystej powłoki hosta poza środowiskiem SDK. W tym ćwiczeniu użyjemy konkretnego wydania Buildroota **2025.02.1**. To punkt odniesienia, nie rekomendacja wersji do wdrożenia. Weźmiemy z niego konfigurację płyty QEMU, a z repozytorium kursu drzewo zewnętrzne. Wszystkie polecenia wykonuj z katalogu głównego kursu.
+Zbudujemy w Buildroocie oba warianty terminala na x86-64 i ARM64. Żeby porównać wynik z Yocto, użyjemy tych samych źródeł i powtórzymy próby w QEMU.
+
+Konfiguracje płytek QEMU weźmiemy z Buildroota **2025.02.1**. To wydanie służy nam jako punkt odniesienia, nie jako rekomendacja do wdrożenia. W repozytorium kursu na tagu `m5-release` jest już całe drzewo zewnętrzne `buildroot-external`: pięć pakietów, wspólny fragment konfiguracji, tablica użytkowników i nakładka na system plików. Nie trzeba niczego tworzyć. Przeczytamy te pliki i zbudujemy z nich obrazy.
+
+Otwórz na hoście czystą powłokę poza środowiskiem SDK. Polecenia wykonuj z katalogu głównego kursu.
 
 ```bash
 git clone --depth 1 --branch 2025.02.1 https://gitlab.com/buildroot.org/buildroot.git buildroot
 BR="$PWD/buildroot"
 EXT="$PWD/buildroot-external"
-mkdir -p "$EXT"/package/{trading-common,quote-generator,quote-screen,quote-collector} "$EXT/configs"
 cat "$EXT/external.desc" "$EXT/external.mk"
 ```
 
-Z nazwy `PRZESTAW` w `external.desc` bierze się `BR2_EXTERNAL_PRZESTAW_PATH`. `external.mk` już wczytuje makefile, ale Kconfig potrzebuje `source` dla każdego menu. Przy `SITE_METHOD = local` Buildroot kopiuje pliki z warstwy Yocto. Nie zakładaj drugiego drzewa źródeł programu w `buildroot-external`. Do każdego nowego pakietu dołącz tekst licencji z [lekcji M2.03](../02-service/06-licenses.md):
+Na podstawie nazwy `PRZESTAW` w `external.desc` Buildroot tworzy zmienną `BR2_EXTERNAL_PRZESTAW_PATH`, która wskazuje katalog drzewa zewnętrznego. Plik `external.mk` wczytuje pliki Make wszystkich pakietów, a `Config.in` dołącza menu każdego z nich przez `source`.
 
-```bash
-for pkg in trading-common quote-screen quote-generator quote-collector; do
-  cp layers/openembedded-core/meta/files/common-licenses/MIT "meta-przestaw/recipes-trading/$pkg/files/LICENSE"
-done
-```
+Przy `SITE_METHOD = local` Buildroot kopiuje pliki z warstwy Yocto, więc w `buildroot-external` nie ma drugiej kopii źródeł. Tekst licencji każdego pakietu (`LICENSE_FILES`) też pochodzi z katalogu `files/` receptury, zob. [lekcję M2.03](../02-service/06-licenses.md).
 
 ## Polecenia obok siebie
 
 | Zadanie | Yocto z kas | Buildroot |
 | --- | --- | --- |
-| Start konfiguracji | `kas build kas.yml` | `make qemu_x86_64_defconfig` |
+| Start konfiguracji | `kas checkout kas.yml` | `make qemu_x86_64_defconfig` |
 | Zmiana opcji | plik kas, `local.conf`, receptura | `make menuconfig`, fragment defconfigu |
-| Build jednego pakietu | `bitbake udp-listener` | `make udp-listener` |
-| Przebudowa jednego pakietu | `bitbake udp-listener` | `make udp-listener-dirclean udp-listener` |
+| Budowanie jednego pakietu | `bitbake udp-listener` | `make udp-listener` |
+| Przebudowa jednego pakietu | `bitbake -C compile udp-listener` | `make udp-listener-dirclean udp-listener` |
 | Druga architektura | `kas-qemuarm64.yml` | `make qemu_aarch64_virt_defconfig` w nowym katalogu wyjściowym |
 | Lista pakietów | `*.manifest` | `make legal-info`, `make show-info` |
 | SDK | `bitbake <image> -c populate_sdk` | `make sdk` |
 
 ## Jedno źródło na konfigurację
 
-Zastąp `buildroot-external/Config.in`. Najpierw włącz systemd, C++ i Pythona. Potem `choice` w Kconfig pozwoli wybrać dokładnie jedno źródło. Opcje pakietów poniżej nie mają własnego menu, więc nie zostawisz przypadkiem drugiego odbiornika.
+Plik `buildroot-external/Config.in` pozwala wybrać źródło notowań. Menu pojawia się, gdy włączone są systemd, C++ i Python, a kompilator GCC jest w wersji co najmniej 10. Sekcja `choice` w Kconfig pozwala wybrać dokładnie jedno źródło. Poszczególne pakiety nie mają własnych pozycji w menu, więc nie włączysz przypadkiem drugiego odbiornika.
 
 ```kconfig
 if BR2_INIT_SYSTEMD && BR2_PACKAGE_PYTHON3 && BR2_INSTALL_LIBSTDCPP && BR2_TOOLCHAIN_GCC_AT_LEAST_10
@@ -58,7 +57,7 @@ source "$BR2_EXTERNAL_PRZESTAW_PATH/package/quote-collector/Config.in"
 endif
 ```
 
-Zastąp też istniejący `buildroot-external/package/udp-listener/Config.in`. Zachowaj `udp-listener.mk` z [lekcji M2.02](../02-service/05-receiver.md). Jego funkcja instalująca usługę skopiuje teraz unit zmieniony w [lekcji M3.01](../03-product/10-fifo.md).
+`buildroot-external/package/udp-listener/Config.in` włącza odbiornik tylko w wariancie UDP. Plik `udp-listener.mk` znasz z [lekcji M2.02](../02-service/05-receiver.md). Jego funkcja instalująca usługę kopiuje unit zmieniony w [lekcji M3.01](../03-product/10-fifo.md).
 
 ```kconfig
 config BR2_PACKAGE_UDP_LISTENER
@@ -96,7 +95,7 @@ endef
 $(eval $(generic-package))
 ```
 
-Myślnik w pierwszej kolumnie tworzy samą grupę. Zostaw konto `operator` zablokowane i dodaj grupę dodatkową w `buildroot-external/board/przestaw/users_table.txt`:
+Myślnik w pierwszej kolumnie oznacza, że Buildroot utworzy tylko grupę, bez użytkownika. Konto `operator` jest zablokowane, a tablica `buildroot-external/board/przestaw/users_table.txt` dodaje je do tej grupy:
 
 ```text
 operator -1 operator -1 * /home/operator /bin/sh trading Operator account
@@ -133,7 +132,7 @@ endef
 $(eval $(generic-package))
 ```
 
-Make zamienia `$$@` na `$@`. W zainstalowanym skrypcie powłoki ma pozostać `"$@"`, żeby przekazać argumenty do Pythona.
+Zwróć uwagę na podwójny znak dolara. Make zamienia `$$@` na `$@`, dzięki czemu w zainstalowanym skrypcie zostaje `"$@"` i powłoka przekazuje wszystkie argumenty do Pythona.
 
 ## Pakiet `quote-generator`
 
@@ -202,13 +201,16 @@ endef
 $(eval $(cmake-package))
 ```
 
-`select` włącza bibliotekę i obsługę TLS w konfiguracji. `QUOTE_COLLECTOR_DEPENDENCIES` mówi Make, kiedy można zacząć kompilację z tą biblioteką. Bez tej zależności przy budowaniu równoległym kompilator może wystartować przed instalacją nagłówków.
+Samo `select` włącza bibliotekę i obsługę TLS w konfiguracji, ale nie ustala kolejności budowania. Dopiero `QUOTE_COLLECTOR_DEPENDENCIES` mówi Make, że z kompilacją kolektora trzeba poczekać na bibliotekę. Bez tej zależności przy budowaniu równoległym kompilacja może się zacząć przed instalacją nagłówków.
 
 ## Dwie architektury, cztery katalogi wynikowe
 
-Użyj plików płyt z wydania **2025.02.1**: [defconfig x86-64](https://github.com/buildroot/buildroot/blob/2025.02.1/configs/qemu_x86_64_defconfig) i [polecenie QEMU](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/x86_64/readme.txt), [defconfig ARM64](https://github.com/buildroot/buildroot/blob/2025.02.1/configs/qemu_aarch64_virt_defconfig) i [polecenie QEMU](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/aarch64-virt/readme.txt). Obie konfiguracje budują QEMU dla hosta i włączają DHCP na `eth0`. Różnią się kernelem, formatem dysku i konsolą.
+Użyj plików dla obu płytek z wydania **2025.02.1**:
 
-`buildroot-external/configs/common.fragment`:
+- [defconfig x86-64](https://github.com/buildroot/buildroot/blob/2025.02.1/configs/qemu_x86_64_defconfig) i [polecenie QEMU](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/x86_64/readme.txt),
+- [defconfig ARM64](https://github.com/buildroot/buildroot/blob/2025.02.1/configs/qemu_aarch64_virt_defconfig) i [polecenie QEMU](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/aarch64-virt/readme.txt).
+
+Konfiguracje różnią się kernelem, formatem dysku i konsolą. W obu przypadkach Buildroot buduje QEMU dla hosta i włącza DHCP na `eth0`. Pozostałe wspólne ustawienia są w pliku `buildroot-external/configs/common.fragment`:
 
 ```text
 BR2_TOOLCHAIN_BUILDROOT_GLIBC=y
@@ -223,7 +225,9 @@ BR2_ROOTFS_USERS_TABLES="$(BR2_EXTERNAL_PRZESTAW_PATH)/board/przestaw/users_tabl
 BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_PRZESTAW_PATH)/../meta-przestaw/recipes-kernel/linux/files/multicast.cfg"
 ```
 
-W tej samej powłoce Bash przygotuj osobny, nowy katalog `O=` dla każdej pary: płyta i źródło notowań. Zamiast dopisywać opcje do `.config`, połącz fragment z defconfigiem płyty przed uruchomieniem Kconfig. [Skrypt wykonywany po utworzeniu obrazu](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/post-image.sh) potrzebuje oryginalnej nazwy defconfigu, żeby znaleźć polecenie QEMU.
+W tej samej powłoce Bash uruchom poniższą funkcję dla obu płytek. Dla każdego źródła notowań funkcja tworzy osobny katalog wynikowy i przekazuje go do Make przez `O=`.
+
+Zamiast dopisywać opcje do `.config`, łączymy wspólny fragment z defconfigiem płytki przed uruchomieniem Kconfig. [Skrypt wykonywany po utworzeniu obrazu](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/post-image.sh) potrzebuje oryginalnej nazwy defconfigu, żeby znaleźć polecenie QEMU.
 
 ```bash
 configure_board() (
@@ -247,12 +251,16 @@ configure_board x86_64 qemu_x86_64_defconfig
 configure_board aarch64 qemu_aarch64_virt_defconfig
 ```
 
-W każdym katalogu sprawdź `BR2_x86_64` albo `BR2_aarch64` i porównaj opcje z tabelą. Jeśli brakuje symbolu, zatrzymaj się i sprawdź jego zależności klawiszem `/` w `make -C br-aarch64-screen menuconfig` (podstaw swój katalog). Na początek przyjmujemy 512 MiB na system plików. Jeśli się zapełni, sprawdź `du -sh br-aarch64-screen/target` i uwzględnij miejsce na metadane.
+W każdym katalogu sprawdź, czy wybrana jest właściwa architektura (`BR2_x86_64` albo `BR2_aarch64`), i porównaj opcje z tabelą. Jeśli brakuje symbolu, najpierw sprawdź jego zależności. Naciśnij `/` w menu otwartym poleceniem `make -C br-aarch64-screen menuconfig` (podstaw swój katalog).
+
+Na system plików przeznaczamy na początek 512 MiB. Jeśli zabraknie miejsca, sprawdź rozmiar plików poleceniem `du -sh br-aarch64-screen/target` i uwzględnij jeszcze miejsce na metadane.
 
 | Katalog | Wymagane | Wykluczone |
 | --- | --- | --- |
 | `br-x86_64-screen`, `br-aarch64-screen` | `quote-screen`, `trading-common`, `udp-listener`, `quote-generator` | `quote-collector` |
 | `br-x86_64-standalone`, `br-aarch64-standalone` | `quote-screen`, `trading-common`, `quote-collector`, `LIBCURL_OPENSSL` | `udp-listener`, `quote-generator` |
+
+Zapisz cztery konfiguracje i zbuduj obrazy. Dla każdego z nich porównaj architekturę programu z nazwą katalogu, a pakiety w manifeście z tabelą.
 
 ```bash
 (
@@ -276,9 +284,11 @@ W każdym katalogu sprawdź `BR2_x86_64` albo `BR2_aarch64` i porównaj opcje z 
 
 ## Uruchamianie każdego obrazu
 
-Uruchom gotowy system plików, nie `target/`. Buildroot ustawia konta i właścicieli podczas tworzenia obrazu. Skrypty płyt generują `images/start-qemu.sh` ze ścieżkami do własnych narzędzi hosta. Na x86-64 wybierz [konsolę szeregową](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/start-qemu.sh.in) (`bzImage`, `rootfs.ext2`, `ttyS0`). ARM64 już używa `-M virt -cpu cortex-a53 -nographic` (`Image`, `rootfs.ext4`, `ttyAMA0`). Obie płyty montują `/dev/vda`.
+Uruchom system z gotowego obrazu, a nie z katalogu `target/`, bo dopiero podczas tworzenia obrazu Buildroot konfiguruje konta i ustawia właścicieli plików.
 
-Wykonuj po jednym poleceniu. Przed każdym startem standalone uruchom na hoście serwer z [lekcji M3.02](../03-product/11-https.md). Sprawdź gościa według instrukcji poniżej i zakończ pracę przez `poweroff`, zanim przejdziesz do kolejnego obrazu.
+Skrypty dla obu płytek generują `images/start-qemu.sh` ze ścieżkami do narzędzi hosta. Na x86-64 wybierz [konsolę szeregową](https://github.com/buildroot/buildroot/blob/2025.02.1/board/qemu/start-qemu.sh.in) (`bzImage`, `rootfs.ext2`, `ttyS0`). Na ARM64 skrypt już używa `-M virt -cpu cortex-a53 -nographic` (`Image`, `rootfs.ext4`, `ttyAMA0`). W obu przypadkach system montuje `/dev/vda`.
+
+Wykonuj po jednym poleceniu. Przed każdym uruchomieniem wariantu samodzielnego włącz na hoście serwer z [lekcji M3.02](../03-product/11-https.md). Zanim przejdziesz do kolejnego obrazu, sprawdź system gościa według instrukcji poniżej i wyłącz go poleceniem `poweroff`.
 
 ```bash
 br-x86_64-screen/images/start-qemu.sh --serial-only -- -m 1024
@@ -287,7 +297,9 @@ br-aarch64-screen/images/start-qemu.sh -- -m 1024
 br-aarch64-standalone/images/start-qemu.sh -- -m 1024
 ```
 
-Na konsoli testowej zaloguj się jako root. Po `uname -m` oczekuj `x86_64` albo `aarch64`. Sprawdź, czy usługi wybranego wariantu są włączone, a potem powtórz próby w gościu z [lekcji M3.03](../03-product/12-images.md): zmieniające się notowania trzech symboli przez UDP albo nieudane i poprawnie zweryfikowane żądanie HTTPS, a następnie świeżą ofertę `AAA`. Nie uruchamiaj dwóch czytelników FIFO.
+Na konsoli testowej zaloguj się jako root. Sprawdź, czy `uname -m` zwraca `x86_64` albo `aarch64` zgodnie z wybraną architekturą i czy usługi danego wariantu są włączone.
+
+Po wykonaniu poniższych poleceń powtórz próby z [lekcji M3.03](../03-product/12-images.md). W wariancie UDP powinny się zmieniać notowania trzech symboli. W wariancie HTTPS pierwsze żądanie powinno się nie udać, a po poprawnej weryfikacji drugiego na ekranie powinna się pojawić świeża oferta `AAA`. Nie uruchamiaj jednocześnie dwóch programów czytających z FIFO.
 
 ```text
 # uname -m
@@ -299,13 +311,17 @@ Na konsoli testowej zaloguj się jako root. Po `uname -m` oczekuj `x86_64` albo 
 
 <!-- OUTPUT: uname -m; systemctl list-unit-files | grep -E 'udp-listener|quote-' (Buildroot, both feeds on both boards) -->
 
-Sprawdź DHCP, multicast, TLS i reguły preset na obu architekturach. Jeśli usługa jest wyłączona, porównaj `[Install]` z regułami preset. Buildroot nie usuwa plików poprzedniej konfiguracji. Po lokalnej zmianie wykonaj na przykład `make -C br-x86_64-screen udp-listener-dirclean`, a potem `make -C br-x86_64-screen`. Po odnowieniu `lab.pem` zaktualizuj oba obrazy standalone przed ponownym uruchomieniem:
+Na obu architekturach sprawdź, czy system dostał adres przez DHCP, czy odbiera multicast i czy poprawnie weryfikuje certyfikat TLS. Jeśli usługa jest wyłączona, porównaj sekcję `[Install]` jej unitu z regułami systemd (preset). Określają one, które usługi mają być domyślnie włączone.
+
+Buildroot nie usuwa plików poprzedniej konfiguracji. Dlatego po lokalnej zmianie odbiornika wykonaj na przykład `make -C br-x86_64-screen udp-listener-dirclean`, a potem `make -C br-x86_64-screen`. Po odnowieniu `lab.pem` zaktualizuj oba obrazy samodzielne przed ponownym uruchomieniem:
 
 ```bash
 for out in br-{x86_64,aarch64}-standalone; do
   make -C "$out" quote-collector-dirclean && make -C "$out" || break
 done
 ```
+
+Na obu architekturach ekran powinien działać tak samo jak w Yocto. Jeśli brakuje notowań, w następnej lekcji znajdziesz wskazówki, od czego zacząć diagnostykę.
 
 ---
 

@@ -1,6 +1,8 @@
 # M5. Sprawdź wydanie, SBOM i wersję Buildroot
 
-Konsola Yocto ma odmówić logowania na konto root. Dopasuj niepusty dokument SPDX do tego buildu i sprawdź zmiany cen w Buildroocie. Powtórz pozostałe trzy rozruchy z lekcji M5.04.
+Na koniec sprawdzimy, czy wydanie z Yocto ma własny dokument SPDX i czy nie przyjmuje żadnego hasła. W obrazach z Buildroota sprawdzimy, czy na ekran docierają nowe notowania.
+
+Zbuduj obraz produkcyjny, mając w powłoce `TRADING_SSH_PUBKEY` z [lekcji M5.06](22-production.md). Drugie polecenie odczytuje z metadanych ścieżkę do dokumentu SPDX dla tego obrazu i sprawdza, czy plik zawiera poprawny JSON. Jeśli plik jest pusty lub polecenie zgłasza błąd, wyjaśnij przyczynę przed uruchomieniem QEMU.
 
 ```bash
 kas build kas.yml:kas/trading-standalone.yml:kas/prod.yml
@@ -12,34 +14,36 @@ kas shell kas.yml:kas/trading-standalone.yml:kas/prod.yml -c '
 kas shell kas.yml:kas/trading-standalone.yml:kas/prod.yml -c "runqemu qemux86-64 trading-standalone-image nographic slirp"
 ```
 
-Spróbuj zalogować się jako `root` bez hasła. Wyjdź przez Ctrl-A, X. Następnie uruchom obraz Buildroota z lekcji M5.04.
+Powtórz próby z [lekcji M5.06](22-production.md): `operator` loguje się przez SSH kluczem, a żadne hasło nie działa ani na konsoli, ani przez SSH. Jeśli któraś próba z hasłem się uda, obraz nie nadaje się do wydania. Wyjdź z QEMU przez Ctrl-A, X i uruchom pierwszy z czterech obrazów Buildroota z lekcji M5.04.
 
 ```bash
 br-x86_64-screen/images/start-qemu.sh --serial-only -- -m 1024
 ```
 
-W QEMU:
+W QEMU sprawdź stan obu usług i uruchom ekran z konta operatora:
 
-```bash
-systemctl is-active quote-generator udp-listener
-su - operator -c quote-screen
+```text
+# systemctl is-active quote-generator udp-listener
+# su - operator -c quote-screen
 ```
 
-Rozwiązanie: [m5-release](https://github.com/przestaw/yocto-tutorial/tree/m5-release). Przed parsowaniem przygotuj `lab.pem` jak w [lekcji M3.02](../03-product/11-https.md).
+Sprawdź oba wiersze wyniku `systemctl is-active`. W każdym powinno być `active`, bo do zwrócenia kodu 0 wystarczy jedna aktywna usługa. Na ekranie powinny się zmieniać ceny. Uruchom też pozostałe trzy obrazy i powtórz próby odpowiednie dla każdego wariantu z lekcji M5.04.
+
+Rozwiązanie: [m5-release](https://github.com/przestaw/yocto-tutorial/tree/m5-release). Jeśli korzystasz z tej wersji, przed parsowaniem przygotuj `lab.pem` jak w [lekcji M3.02](../03-product/11-https.md).
 
 ## Sprawdź się
 
 ??? question "Który raport opisuje komponenty w formacie SPDX?"
 
-    SBOM obrazu, nie manifest pakietów.
+    To SBOM obrazu. Manifest pakietów podaje ich nazwy, architektury i wersje, ale nie jest dokumentem SPDX.
 
 ??? question "Po co sprawdzać konsolę po odczycie IMAGE_FEATURES?"
 
-    Same metadane nie potwierdzają odmowy logowania.
+    Metadane pokazują konfigurację obrazu. Dopiero próby na konsoli i przez SSH potwierdzą, że uruchomiony system nie przyjmuje haseł.
 
 ??? question "Po co uruchamiać końcowy obraz Buildroota?"
 
-    Konta i właściciele plików są ustawiani przy tworzeniu obrazu.
+    Buildroot konfiguruje konta i ustawia właścicieli plików dopiero przy tworzeniu obrazu. Dlatego z samego katalogu `target/` nie odczytasz uprawnień operatora.
 
 ---
 

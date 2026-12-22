@@ -4,7 +4,7 @@ title: M2. Własna warstwa i aplikacja
 
 # M2. Własna warstwa i aplikacja
 
-Prześledź drogę programu od celu CMake przez pakiet do procesu na koncie usługi.
+Zbudujemy odbiornik UDP za pomocą CMake, dodamy pakiet do obrazu i sprawdzimy, czy systemd uruchamia program przy rozruchu na osobnym koncie. Zaczniemy od własnej warstwy na receptury.
 
 - [M2.01. Własna warstwa: `create-layer` i `layer.conf`](04-layer.md)
 - [M2.02. Receptura odbiornika C++](05-receiver.md)

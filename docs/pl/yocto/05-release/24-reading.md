@@ -1,6 +1,6 @@
 # M5.08. Dalsza lektura
 
-Dokumentacja Yocto Project 6.0:
+W kursie korzystamy z dokumentacji Yocto Project 6.0. Od tych stron zacznij, jeśli chcesz sprawdzić wymagania systemowe lub zmiany w tym wydaniu:
 
 - [Yocto Project documentation 6.0](https://docs.yoctoproject.org/6.0/)
 - [Quick Build](https://docs.yoctoproject.org/6.0/brief-yoctoprojectqs/index.html)
@@ -8,7 +8,7 @@ Dokumentacja Yocto Project 6.0:
 - [Informacje o wydaniu i migracja do 6.0](https://docs.yoctoproject.org/6.0/migration-guides/migration-6.0.html)
 - [System Requirements](https://docs.yoctoproject.org/6.0/ref-manual/system-requirements.html)
 
-Development Tasks Manual:
+Instrukcje do konkretnych zadań, od utworzenia warstwy po diagnostykę, znajdziesz w Development Tasks Manual:
 
 - [Development Tasks Manual](https://docs.yoctoproject.org/6.0/dev-manual/index.html)
 - [Understanding and Creating Layers](https://docs.yoctoproject.org/6.0/dev-manual/layers.html)
@@ -25,7 +25,7 @@ Development Tasks Manual:
 - [Conserving Disk Space](https://docs.yoctoproject.org/6.0/dev-manual/disk-space.html)
 - [Setting Up the Poky Reference Distro Manually](https://docs.yoctoproject.org/6.0/dev-manual/poky-manual-setup.html)
 
-Reference Manual i pozostałe podręczniki:
+Jeśli szukasz definicji zmiennej, opisu klasy lub wyjaśnienia komunikatu QA, zacznij od Reference Manual. Osobne podręczniki omawiają m.in. kernel i SDK:
 
 - [Reference Manual](https://docs.yoctoproject.org/6.0/ref-manual/index.html)
 - [Variables Glossary](https://docs.yoctoproject.org/6.0/ref-manual/variables.html)
@@ -36,7 +36,7 @@ Reference Manual i pozostałe podręczniki:
 - [Linux Kernel Development Manual](https://docs.yoctoproject.org/6.0/kernel-dev/index.html), zwłaszcza [Common Tasks](https://docs.yoctoproject.org/6.0/kernel-dev/common.html)
 - [Software Development Kit (SDK) Manual](https://docs.yoctoproject.org/6.0/sdk-manual/index.html)
 
-BitBake:
+Zasady działania samego BitBake opisuje jego podręcznik:
 
 - [BitBake User Manual 2.18](https://docs.yoctoproject.org/bitbake/2.18/index.html)
 

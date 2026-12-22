@@ -1,6 +1,8 @@
 # M3.03. Ćwiczenie: dwa obrazy i ich pliki kas
 
-Gdybyśmy wczytali `przestaw-image.bb`, obraz samodzielny dostałby zbędny odbiornik UDP. W `meta-przestaw/recipes-core/images/trading-common.inc` umieść tylko wspólne pakiety i konto:
+Zbudujemy osobne obrazy dla UDP i HTTPS. Gdybyśmy oba oparli na `przestaw-image.bb`, do obrazu z kolektorem HTTPS trafiłby też zbędny odbiornik UDP.
+
+W obu obrazach potrzebujemy jednak tego samego ekranu i konta operatora. Umieść wspólną konfigurację w `meta-przestaw/recipes-core/images/trading-common.inc`:
 
 ```bitbake
 LICENSE = "MIT"
@@ -24,6 +26,8 @@ EXTRA_USERS_PARAMS = " \
 # IMAGE_FEATURES += "read-only-rootfs"
 ```
 
+W recepturze pierwszego obrazu dołącz wspólną konfigurację i dodaj generator z odbiornikiem UDP:
+
 `meta-przestaw/recipes-core/images/trading-screen-image.bb`:
 
 ```bitbake
@@ -37,6 +41,8 @@ IMAGE_INSTALL += " \
 "
 ```
 
+W drugim obrazie zamiast tej pary zainstaluj kolektor i curl:
+
 `meta-przestaw/recipes-core/images/trading-standalone-image.bb`:
 
 ```bitbake
@@ -47,14 +53,15 @@ require trading-common.inc
 IMAGE_INSTALL += "quote-collector curl"
 ```
 
-Receptura obrazu nie tworzy pakietu. Zbiera pakiety w główny system plików i zapisuje go w formatach z `IMAGE_FSTYPES`. `IMAGE_INSTALL` wymienia pakiety, a nie receptury, i dlatego podział z [lekcji M2.05](../02-service/08-packages.md) się opłaca.
+Receptura obrazu nie tworzy kolejnego pakietu. Z istniejących pakietów składa główny system plików i zapisuje go w formatach określonych przez `IMAGE_FSTYPES`. W `IMAGE_INSTALL` podajemy nazwy pakietów, a nie receptur. Dzięki podziałowi z [lekcji M2.05](../02-service/08-packages.md) możemy więc wybrać tylko niektóre pakiety z danej receptury.
 
-`BBFILES` nie znajdzie pliku `.inc`, bo jego nazwa nie kończy się na `.bb`. `require` szuka go obok receptury, która go dołącza, i przerywa budowanie, jeśli pliku brakuje. `include` po cichu pominąłby brakujący plik.
+Plik `.inc` nie pasuje do wzorca dla receptur `.bb` w `BBFILES`. Dołączamy go więc jawnie przez `require`. BitBake szuka pliku obok receptury i przerywa budowanie, jeśli go nie znajdzie. Gdybyśmy użyli `include`, BitBake pominąłby brakujący plik bez ostrzeżenia.
 
 ## Pliki kas
 
-Na x86-64 użyj `kas.yml`. W M3 domyślnym celem jest `trading-screen-image`. Poniższe pliki wybierają cel jawnie.
-kas scala kilka plików podanych po `:`. Późniejszy plik nadpisuje wcześniejszy.
+Na x86-64 oba obrazy korzystają z konfiguracji w `kas.yml`. W gotowej wersji M3 domyślnym celem jest `trading-screen-image`, ale chcemy sami wybierać obraz przy każdym budowaniu. Dlatego dla każdego obrazu przygotujemy krótki plik z nazwą celu.
+
+Gdy oddzielisz nazwy plików znakiem `:`, kas połączy ich ustawienia. Jeśli podasz cel w obu plikach, obowiązuje ten z drugiego. Utwórz katalog na oba warianty:
 
 ```bash
 mkdir -p kas
@@ -80,7 +87,7 @@ target:
   - trading-standalone-image
 ```
 
-Teraz zbuduj obrazy x86. Poleceń dla ARM użyj w [lekcji M4.04](../04-system/16-arm64.md), gdy będziesz mieć plik dla drugiej maszyny.
+Na razie zbudujemy oba obrazy dla x86-64. W tabeli znajdziesz też polecenia dla ARM, ale użyjesz ich dopiero w [lekcji M4.04](../04-system/16-arm64.md), gdy będziesz mieć plik dla drugiej maszyny.
 
 | Obraz | Maszyna | Polecenie |
 | --- | --- | --- |
@@ -89,9 +96,11 @@ Teraz zbuduj obrazy x86. Poleceń dla ARM użyj w [lekcji M4.04](../04-system/16
 | `trading-standalone-image` | `qemux86-64` | `kas build kas.yml:kas/trading-standalone.yml` |
 | `trading-standalone-image` | `qemuarm64` | `kas build kas-qemuarm64.yml:kas/trading-standalone.yml` |
 
-Najpierw wykonaj `kas dump kas.yml:kas/trading-screen.yml`. Sprawdź `machine` i `target`. Uruchamiaj po jednym gościu i zamykaj go poleceniem `poweroff` przed zmianą maszyny.
+Zanim zaczniesz budowanie, wykonaj `kas dump kas.yml:kas/trading-screen.yml`. Sprawdź wynik połączenia plików: `machine` powinno wskazywać `qemux86-64`, a `target` zawierać `trading-screen-image`. Uruchamiaj tylko jedną maszynę wirtualną naraz. Przed uruchomieniem kolejnej zamknij poprzednią poleceniem `poweroff`.
 
 ## Multicast UDP w QEMU
+
+Zbuduj i uruchom obraz z generatorem:
 
 ```bash
 kas build kas.yml:kas/trading-screen.yml
@@ -100,7 +109,7 @@ kas shell kas.yml:kas/trading-screen.yml -c "runqemu qemux86-64 trading-screen-i
 
 <!-- OUTPUT: kas build kas.yml:kas/trading-screen.yml (last lines) -->
 
-Sprawdź usługi i FIFO w gościu jako `root`:
+W QEMU zaloguj się jako `root`. Sprawdź trasę do grupy multicastowej, stan usług i uprawnienia do potoku:
 
 ```text
 # ip -4 route get 239.255.0.1
@@ -111,9 +120,9 @@ Sprawdź usługi i FIFO w gościu jako `root`:
 
 <!-- OUTPUT: systemctl status quote-generator udp-listener; ls -l /run/trading/; id operator (guest) -->
 
-Obie usługi są w stanie `active (running)`.
-Wpis `/run/trading/quotes.fifo` zaczyna się od `p` i należy do grupy `trading`.
-`id operator` wymienia grupę `trading`.
+Obie usługi powinny być w stanie `active (running)`. Wpis dla `/run/trading/quotes.fifo` powinien zaczynać się od `p`. Sprawdź, czy potok należy do grupy `trading` i czy `id operator` wymienia tę grupę. To dzięki niej operator może czytać notowania.
+
+Upewnij się, że w obrazie nie ma kolektora HTTPS, a Python może zaimportować moduły generatora. Następnie uruchom ekran jako operator:
 
 ```text
 # test ! -e /usr/bin/quote-collector
@@ -121,12 +130,13 @@ Wpis `/run/trading/quotes.fifo` zaczyna się od `p` i należy do grupy `trading`
 # su - operator -c 'test -r /run/trading/quotes.fifo && quote-screen'
 ```
 
-Ekran pokazuje wiersze `AAA`, `BBB` i `CCC`, a ceny się zmieniają.
-Ekran zamykasz przez `Ctrl-C`.
+Na ekranie powinny się zmieniać ceny `AAA`, `BBB` i `CCC`. Zamknij ekran przez `Ctrl-C`.
 
-> Sprawdź trasę w gościu jak w [lekcji M3.01](../03-product/10-fifo.md), nie na hoście. Jeśli usługi wystartowały przed zakończeniem konfiguracji DHCP, po pojawieniu się trasy wykonaj `systemctl restart udp-listener quote-generator`. W `journalctl -u udp-listener -b` szukaj linii z `payload=`.
+> Jeśli nie widzisz notowań, sprawdź trasę jak w [lekcji M3.01](../03-product/10-fifo.md), tym razem w QEMU, nie na hoście. Jeśli usługi wystartowały przed zakończeniem konfiguracji DHCP, po pojawieniu się trasy wykonaj `systemctl restart udp-listener quote-generator`. W wyniku `journalctl -u udp-listener -b` szukaj linii z `payload=`.
 
 ## HTTPS w QEMU
+
+Po wyłączeniu pierwszej maszyny zbuduj i uruchom obraz z kolektorem:
 
 ```bash
 kas build kas.yml:kas/trading-standalone.yml
@@ -135,7 +145,7 @@ kas shell kas.yml:kas/trading-standalone.yml -c "runqemu qemux86-64 trading-stan
 
 <!-- OUTPUT: kas build kas.yml:kas/trading-standalone.yml (last lines) -->
 
-Jeśli `feed.py` nie działa, uruchom go na hoście jak w [lekcji M3.02](../03-product/11-https.md). Porównaj zegary, sprawdź, czy brakuje obu programów offline, i powtórz obie próby TLS. Zatrzymaj serwer na hoście, obserwuj wiek oferty i uruchom serwer ponownie przed startem kolejnego gościa.
+Jeśli `feed.py` nie działa, uruchom go na hoście jak w [lekcji M3.02](../03-product/11-https.md). Porównaj czas w QEMU z czasem na hoście i upewnij się, że w obrazie nie ma odbiornika UDP ani generatora. Powtórz obie próby TLS. Przed uruchomieniem ekranu sprawdź jeszcze stan i dziennik kolektora:
 
 ```text
 # date -u
@@ -149,9 +159,11 @@ Jeśli `feed.py` nie działa, uruchom go na hoście jak w [lekcji M3.02](../03-p
 
 <!-- OUTPUT: journalctl -u quote-collector -b (guest) -->
 
-W notowaniach `AAA` zmienia się znacznik czasu, a cena pozostaje stała.
+Pierwsza próba powinna zakończyć się błędem weryfikacji certyfikatu, a druga zwrócić notowanie `AAA`. Cena pozostaje stała, ale z każdym nowym notowaniem zmienia się znacznik czasu, więc wiek oferty na ekranie regularnie spada. Zatrzymaj serwer na hoście i sprawdź, czy wiek oferty rośnie. Przed uruchomieniem kolejnej maszyny wirtualnej ponownie włącz serwer.
 
-Adres `10.0.2.2` zależy od konfiguracji SLIRP. Sprawdź argumenty QEMU i przetestuj URL z gościa. Jeśli adres jest inny, zmień SAN certyfikatu i URL, uruchom serwer ponownie i przebuduj obraz. Nie używaj `-k`.
+Adres hosta `10.0.2.2` zależy od konfiguracji SLIRP. Sprawdź argumenty QEMU i przetestuj URL w systemie gościa. Jeśli host ma inny adres, zmień pole SAN certyfikatu i URL, uruchom serwer ponownie i przebuduj obraz. Nie wyłączaj weryfikacji certyfikatu opcją `-k`.
+
+Oba obrazy korzystają już z tego samego ekranu. Na koniec modułu sprawdzimy, jak po notowaniach rozpoznać, które źródło działa.
 
 ---
 

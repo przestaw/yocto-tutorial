@@ -4,9 +4,9 @@ title: M5. Workflow i wydanie
 
 # M5. Workflow i wydanie
 
-Prześledź zmianę programu, użyj SDK i sprawdź zawartość wydania. Porównaj wynik z wersją z Buildroota.
+Zmienimy program i sprawdzimy w QEMU, czy uruchomiła się nowa wersja. Potem zbudujemy aplikację poza BitBake za pomocą SDK, sprawdzimy, co trafiło do wydania, i porównamy je z wersją z Buildroota.
 
-- [M5.01. `devtool`: edycja, build i wdrożenie](17-devtool.md)
+- [M5.01. `devtool`: edycja, budowanie i próba w QEMU](17-devtool.md)
 - [M5.02. SDK dla programistów aplikacji](18-sdk.md)
 - [M5.03. Manifesty, raporty licencji i SBOM](19-sbom.md)
 - [M5.04. Ten sam produkt w Buildroocie](20-buildroot.md)

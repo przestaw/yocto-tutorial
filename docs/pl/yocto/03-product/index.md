@@ -4,7 +4,7 @@ title: M3. Produkt
 
 # M3. Produkt
 
-Podłącz dwa źródła do tego samego ekranu. Każdy obraz zawiera tylko jedno z nich.
+Zbudujemy dwa obrazy z tym samym ekranem notowań. W pierwszym ceny wygenerujemy lokalnie i prześlemy przez UDP, a w drugim pobierzemy je przez HTTPS. W obu przypadkach ekran odczyta notowania z potoku, więc zmiana źródła nie wymaga zmian w kodzie ekranu.
 
 - [M3.01. Ćwiczenie: generator, FIFO, parser i ekran](10-fifo.md)
 - [M3.02. Ćwiczenie: kolektor HTTPS z libcurl](11-https.md)

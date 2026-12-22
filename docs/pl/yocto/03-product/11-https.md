@@ -1,19 +1,16 @@
 # M3.02. Ćwiczenie: kolektor HTTPS z libcurl
 
-Obraz samodzielny nie ma generatora.
-Pobiera notowania ze źródła HTTPS i zapisuje je do tego samego FIFO.
-Czyta je ten sam `quote-screen`.
+W drugim, samodzielnym wariancie obrazu generator i odbiornik UDP zastąpimy kolektorem napisanym w C++. Za pomocą libcurl kolektor pobierze notowania przez HTTPS i zapisze je do tego samego FIFO.
 
-Źródło zwraca zwykły tekst, jedną linię `v1,...` na notowanie.
-Kolektor nie sprawdza linii. Sprawdza je `quote-screen`.
+Serwer zwróci zwykły tekst, po jednej linii `v1,...` na notowanie. Format się nie zmienia, więc sprawdzanie treści notowań nadal zostawimy programowi `quote-screen`.
 
-Utwórz katalog:
+W każdym terminalu hosta pracuj w katalogu głównym kursu, czyli tam, gdzie jest `kas.yml`. Utwórz katalog na pliki kolektora:
 
 ```bash
 mkdir -p meta-przestaw/recipes-trading/quote-collector/files
 ```
 
-Po każdej zmianie kopiuj nagłówek z [lekcji M3.01](../03-product/10-fifo.md), żeby oba systemy budowania widziały tę samą implementację. W każdym terminalu hosta pracuj z katalogu głównego kursu (tego z `kas.yml`). Serwer i klucz prywatny zostają w `$HOME/quote-lab`. Do obrazów standalone trafia tylko certyfikat publiczny.
+Skopiuj nagłówek z [lekcji M3.01](../03-product/10-fifo.md). Powtarzaj to po każdej zmianie nagłówka, żeby oba systemy budowania korzystały z tej samej implementacji. Przygotuj też osobny katalog `$HOME/quote-lab` na serwer i jego klucz prywatny. Do obrazów standalone trafi tylko certyfikat publiczny.
 
 ```bash
 files=meta-przestaw/recipes-trading/quote-collector/files
@@ -21,7 +18,7 @@ cp meta-przestaw/recipes-apps/udp-listener/files/fifo.hpp "$files/"
 mkdir -p -m 700 "$HOME/quote-lab"
 ```
 
-Certyfikat z podpisem własnym wystaw raz na potrzeby ćwiczeń, a nie przy każdej budowie obrazu. Ten blok zastępuje klucz i certyfikat:
+Na potrzeby ćwiczeń wystaw certyfikat z podpisem własnym. Zrób to raz, bo każde wykonanie poniższego polecenia zastępuje zarówno klucz, jak i certyfikat:
 
 ```bash
 files=meta-przestaw/recipes-trading/quote-collector/files
@@ -30,9 +27,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=localhost \
   -keyout "$HOME/quote-lab/server.key" -out "$files/lab.pem"
 ```
 
-Zapisz ten kod jako `$HOME/quote-lab/feed.py`:
-
-Gotowy przykład znajdziesz też w `tools/feed.py` w M3.
+Na każde żądanie notowań serwer zwróci te same ceny dla AAA, ale z aktualnym znacznikiem czasu. Zapisz poniższy kod jako `$HOME/quote-lab/feed.py`. W gotowej wersji M3 znajdziesz go też w `tools/feed.py`.
 
 ```python
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -61,7 +56,7 @@ server.socket = ctx.wrap_socket(server.socket, server_side=True)
 server.serve_forever()
 ```
 
-Uruchom serwer na hoście **z katalogu głównego kursu**, nie z `$HOME/quote-lab`: `load_cert_chain` szuka `lab.pem` względem katalogu roboczego. Jeśli serwer nie działa, przed każdą próbą z gościem standalone powtórz sprawdzenie i uruchomienie:
+Sprawdź certyfikat i uruchom serwer na hoście **z katalogu głównego kursu**, nie z `$HOME/quote-lab`. Funkcja `load_cert_chain` szuka `lab.pem` względem katalogu roboczego. Przed każdą próbą z obrazem samodzielnym powtórz poniższe kroki, jeśli serwer nie jest już uruchomiony:
 
 ```bash
 files=meta-przestaw/recipes-trading/quote-collector/files
@@ -71,9 +66,11 @@ openssl x509 -in "$files/lab.pem" -noout -dates -ext subjectAltName -checkend 86
   python3 "$HOME/quote-lab/feed.py"
 ```
 
-Sprawdź daty i oba adresy IP. Jeśli do wygaśnięcia została mniej niż doba, zatrzymaj serwer, powtórz blok wystawiania certyfikatu i uruchom serwer ponownie. Przebuduj i uruchom każdy używany obraz standalone (Yocto: rozdziały M3.03 i M4.04; Buildroot: [lekcja M5.04](../05-release/20-buildroot.md), najpierw `quote-collector-dirclean`). Porównaj `sha256sum "$files/lab.pem"` na hoście z `sha256sum /etc/quote-lab.pem` w każdym gościu. Stary obraz wciąż ufa poprzedniemu certyfikatowi.
+Sprawdź okres ważności certyfikatu oraz oba adresy IP w polu SAN (Subject Alternative Name). Jeśli do wygaśnięcia została mniej niż doba, zatrzymaj serwer, wystaw nowy certyfikat i uruchom serwer ponownie.
 
-Zostaw serwer włączony. W drugim terminalu hosta wyślij dwukrotnie to samo żądanie. Pierwsze ma się nie udać z powodu weryfikacji certyfikatu, drugie ma zwrócić świeży rekord. Jeśli serwer odrzuca połączenie, klient nie doszedł jeszcze do weryfikacji certyfikatu.
+Po wymianie certyfikatu przebuduj i uruchom każdy używany obraz samodzielny, bo stary obraz wciąż ufa poprzedniemu certyfikatowi. W Yocto skorzystaj z lekcji M3.03 i M4.04. W Buildroot zacznij od `quote-collector-dirclean` (zob. [lekcja M5.04](../05-release/20-buildroot.md)). Porównaj sumy kontrolne z `sha256sum "$files/lab.pem"` na hoście i `sha256sum /etc/quote-lab.pem` w każdym systemie gościa. Powinny być identyczne.
+
+Zostaw serwer włączony. W drugim terminalu hosta wyślij to samo żądanie najpierw bez wskazania certyfikatu, a potem z certyfikatem z ćwiczenia:
 
 ```bash
 curl -fsS https://localhost:8443/quotes
@@ -82,9 +79,11 @@ curl -fsS --cacert meta-przestaw/recipes-trading/quote-collector/files/lab.pem h
 
 <!-- OUTPUT: curl -fsS https://localhost:8443/quotes; curl -fsS --cacert .../lab.pem https://localhost:8443/quotes -->
 
-Drugie żądanie powinno zwrócić aktualne notowanie `AAA`. Jeśli klient nadal odrzuca certyfikat, porównaj adres serwera z polem SAN.
+Pierwsza próba powinna zakończyć się błędem weryfikacji certyfikatu. Odmowa połączenia to inny błąd: klient nie dotarł jeszcze do weryfikacji. Za drugim razem powinno przyjść aktualne notowanie `AAA`. Jeśli klient nadal odrzuca certyfikat, porównaj adres serwera z polem SAN.
 
 ## Kolektor w C++
+
+Po błędzie pobierania w buforze może zostać fragment notowania. Dlatego przed każdym żądaniem czyścimy bufor, a do FIFO piszemy dopiero po udanym transferze, jeśli serwer zwrócił kod 200 i odpowiedź kończy się znakiem nowej linii.
 
 `meta-przestaw/recipes-trading/quote-collector/files/main.cpp`:
 
@@ -141,7 +140,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-`CURLOPT_PROTOCOLS_STR` wymaga libcurl od wersji 7.85. Zostaw włączoną kontrolę certyfikatu i nazwy hosta. Tylko testowy kolektor ufa `lab.pem`. Dla usługi publicznej wskaż w `CA_FILE` pakiet certyfikatów dystrybucji. Po błędzie transferu lub odpowiedzi innej niż 200 na ekran nie może trafić fragment notowania.
+Opcją `CURLOPT_PROTOCOLS_STR` ograniczamy protokół do HTTPS. Wymaga to libcurl w wersji 7.85 lub nowszej. Zostaw włączoną weryfikację certyfikatu i nazwy hosta. Tylko w ćwiczeniu kolektor ma ufać `lab.pem`. Dla usługi publicznej wskaż w `CA_FILE` zestaw certyfikatów dystrybucji.
 
 `meta-przestaw/recipes-trading/quote-collector/files/CMakeLists.txt`:
 
@@ -220,10 +219,9 @@ do_install:append() {
 RDEPENDS:${PN} = "ca-certificates trading-common"
 ```
 
-`DEPENDS = "curl"` umieszcza nagłówki i pliki CMake biblioteki libcurl w sysroocie receptury.
-Lista `RDEPENDS` nie zawiera libcurl. BitBake dodaje pakiet biblioteki na podstawie wpisu `NEEDED` w programie.
-`ca-certificates` i `trading-common` to dane, a nie biblioteki, więc są wpisane ręcznie.
-`inherit pkgconfig` jest tu dlatego, że moduł CMake `FindCURL` może wywołać `pkg-config`.
+Do zbudowania kolektora potrzebujemy nagłówków i plików CMake biblioteki libcurl. Dzięki `DEPENDS = "curl"` trafią do sysroota receptury. Dodajemy też `inherit pkgconfig`, bo moduł CMake `FindCURL` może wywołać `pkg-config`.
+
+Do uruchomienia kolektora potrzebna jest sama biblioteka. Nie wpisujemy jej do `RDEPENDS`, bo BitBake odczyta wpis `NEEDED` w pliku wykonywalnym i sam doda odpowiedni pakiet. W ten sposób nie wykryje zależności od danych i konfiguracji, więc `ca-certificates` i `trading-common` dopisujemy ręcznie.
 
 Zbuduj kolektor i sprawdź, jakich pakietów potrzebuje do działania:
 
@@ -233,11 +231,11 @@ kas shell kas.yml -c "bitbake quote-collector && oe-pkgdata-util read-value RDEP
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake quote-collector && oe-pkgdata-util read-value RDEPENDS quote-collector" -->
 
-Odszukaj pakiet libcurl, `ca-certificates` i `trading-common`.
+Na liście obok `ca-certificates` i `trading-common` powinien pojawić się pakiet libcurl.
 
 ## Próba na hoście
 
-Utwórz potok przed uruchomieniem ekranu. W pierwszym terminalu wykonaj:
+Serwer nadal działa w osobnym terminalu. Do próby potrzebujesz dwóch kolejnych. W pierwszym zbuduj kolektor i przygotuj potok, zanim uruchomisz ekran:
 
 ```bash
 files=meta-przestaw/recipes-trading/quote-collector/files
@@ -252,7 +250,7 @@ W drugim terminalu uruchom czytnik:
 python3 meta-przestaw/recipes-trading/quote-screen/files/quote-screen.py --input quotes.fifo
 ```
 
-Wróć do pierwszego terminala. Uruchom najpierw tylko pierwsze polecenie. Systemowy magazyn zaufania powinien odrzucić certyfikat z laboratorium. Zatrzymaj kolektor przez Ctrl-C i uruchom drugie polecenie z własnym certyfikatem. Sprawdź, czy rośnie `forwarded`, a oferta `AAA` pozostaje świeża.
+Wróć do terminala, w którym powstał kolektor. Wykonaj najpierw tylko pierwsze polecenie. Kolektor korzysta w nim z systemowego zestawu certyfikatów, więc powinien odrzucić certyfikat serwera. Zatrzymaj kolektor przez Ctrl-C i wykonaj drugie polecenie, tym razem z własnym certyfikatem:
 
 ```bash
 ./build-collector/quote-collector https://localhost:8443/quotes /etc/ssl/certs/ca-certificates.crt quotes.fifo
@@ -260,6 +258,8 @@ Wróć do pierwszego terminala. Uruchom najpierw tylko pierwsze polecenie. Syste
 ```
 
 <!-- OUTPUT: ./build-collector/quote-collector https://localhost:8443/quotes "$files/lab.pem" quotes.fifo -->
+
+Jeśli `forwarded` rośnie, a wiek oferty `AAA` regularnie spada, ten sam ekran odbiera już notowania przez HTTPS. W następnej lekcji zbudujemy osobny obraz dla każdego źródła.
 
 ---
 

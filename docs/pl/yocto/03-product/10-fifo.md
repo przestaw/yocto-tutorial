@@ -1,20 +1,20 @@
 # M3.01. Ćwiczenie: generator, FIFO, parser i ekran
 
-Ćwiczenia zacznij na nowej gałęzi od M2. Jeśli korzystasz z gotowego M3, przed pierwszym poleceniem BitBake wystaw certyfikat z [lekcji M3.02](11-https.md).
+Dotąd `udp-listener` zapisywał datagramy tylko do dziennika. Teraz wygenerujemy testowe notowania, a odbiornik przekaże je przez nazwany potok (FIFO) do programu, który wyświetli je w tabeli.
+
+Zacznij od nowej gałęzi na podstawie M2. Jeśli korzystasz z gotowego M3, przed pierwszym poleceniem BitBake wystaw certyfikat z [lekcji M3.02](11-https.md). W M3 jest już receptura kolektora HTTPS. BitBake sprawdza, czy ma ona wszystkie pliki, nawet gdy budujesz tylko generator UDP.
 
 ```bash
 git switch -c lab-m3 m2-service
 ```
 
-`udp-listener` zapisuje datagramy tylko do dziennika.
-Produkt potrzebuje źródła notowań testowych i ekranu, który je pokaże.
-Zostaw dotychczasowe gniazdo i opcje wiersza poleceń. Zmieni się tylko wyjście.
+W odbiorniku zachowamy dotychczasowe gniazdo i opcje wiersza poleceń. Dodamy tylko możliwość zapisu do potoku.
 
 | Część | Język | Rola |
 | --- | --- | --- |
 | `trading-common` | konfiguracja | grupa `trading` i FIFO `/run/trading/quotes.fifo` |
-| `quote-generator` | Python | wysyła losowe notowania testowe przez UDP multicast, offline |
-| zmiana w `udp-listener` | C++20 | zapisuje każdą linię treści do FIFO |
+| `quote-generator` | Python | losuje ceny i wysyła notowania do grupy multicastowej przez UDP |
+| zmiana w `udp-listener` | C++20 | zapisuje treść datagramu jako jedną linię w FIFO |
 | `quote-screen` | Python | czyta FIFO, sprawdza każdą linię i rysuje tabelę |
 
 Utwórz katalogi:
@@ -25,8 +25,7 @@ mkdir -p meta-przestaw/recipes-trading/{trading-common,quote-generator,quote-scr
 
 ## 1. `trading-common`: grupa i FIFO
 
-systemd-tmpfiles tworzy katalog i FIFO przy każdym rozruchu.
-`/run` to `tmpfs`, więc po każdym rozruchu jest pusty.
+Katalog `/run` znajduje się w systemie plików `tmpfs`, więc jego zawartość nie przetrwa ponownego uruchomienia systemu. Dlatego zlecimy systemd-tmpfiles tworzenie katalogu i potoku przy każdym rozruchu:
 
 `meta-przestaw/recipes-trading/trading-common/files/trading.conf`:
 
@@ -58,10 +57,11 @@ do_install() {
 FILES:${PN} += "${nonarch_libdir}/tmpfiles.d"
 ```
 
-`allarch` oznacza pakiet niezależny od architektury procesora.
-Ponowne użycie pakietu na drugiej maszynie zależy jeszcze od zgodności sygnatur zadań.
+Pakiet zawiera tylko konfigurację, więc nie zależy od architektury procesora. Zaznaczamy to klasą `allarch`. Ponowne użycie pakietu na innej maszynie wymaga jeszcze zgodnych sygnatur zadań.
 
 ## 2. `quote-generator`
+
+Generator co sekundę losuje zmianę ceny i spread dla każdego symbolu. Każde notowanie wysyła w osobnym datagramie:
 
 `meta-przestaw/recipes-trading/quote-generator/files/quote-generator.py`:
 
@@ -103,8 +103,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
-`IP_MULTICAST_TTL` (time to live) wynosi 1, więc datagramy zostają w sieci lokalnej.
-`IP_MULTICAST_LOOP` wynosi 1, więc odbiornik na tym samym hoście dostaje datagramy.
+Dzięki `IP_MULTICAST_LOOP` odbiornik na tym samym hoście dostaje kopię datagramu. Datagram trafia też do sieci, ale ustawienie `IP_MULTICAST_TTL` (time to live) na 1 ogranicza jego zasięg do sieci lokalnej.
 
 `meta-przestaw/recipes-trading/quote-generator/files/quote-generator.service`:
 
@@ -150,7 +149,7 @@ do_install() {
 RDEPENDS:${PN} = "python3-core python3-io python3-math"
 ```
 
-W Wrynose `socket.py` i `_socket` należą do `python3-io`, a `random.py` do `python3-math`. Samo rozszerzenie `math`, `select` i `argparse` są w `python3-core`. Porównaj `layers/openembedded-core/meta/recipes-devtools/python/python3/python3-manifest.json` z pakietami z buildu:
+Skąd trzy pakiety Pythona w zależnościach generatora? W wydaniu Wrynose `socket.py` i `_socket` należą do `python3-io`, a `random.py` do `python3-math`. Samo rozszerzenie `math` znajdziesz jednak w `python3-core`, razem z `select` i `argparse`. Porównaj podział opisany w `layers/openembedded-core/meta/recipes-devtools/python/python3/python3-manifest.json` z nazwami pakietów, które wypisze poniższe polecenie:
 
 ```bash
 kas shell kas.yml -c 'bitbake python3 &&
@@ -161,19 +160,17 @@ kas shell kas.yml -c 'bitbake python3 &&
 
 ## 3. Wyjście do FIFO w `udp-listener`
 
-Zmień istniejące pliki w `meta-przestaw/recipes-apps/udp-listener/files/`.
+Brak czytnika nie powinien wstrzymywać odbioru datagramów. Dlatego otworzymy FIFO z flagą `O_NONBLOCK`. W trzech sytuacjach pominiemy linię zamiast czekać:
 
-Zasady wyjścia:
+- Nikt nie otworzył potoku do odczytu, więc `open()` kończy się błędem `ENXIO`.
+- Potok jest pełny, więc `write()` kończy się błędem `EAGAIN`.
+- Czytnik zamknął potok między otwarciem a zapisem, więc `write()` kończy się błędem `EPIPE`.
 
-- FIFO otwiera się z `O_NONBLOCK`, więc brak czytelnika nigdy nie blokuje pętli odbioru;
-- `open()` zwraca `ENXIO`, dopóki nikt nie czyta, i linia przepada;
-- `write()` zwraca `EAGAIN`, gdy potok jest pełny, i linia przepada;
-- `write()` zwraca `EPIPE`, gdy czytelnik zniknął, a odbiornik zamyka FIFO i otwiera je ponownie przy następnej linii;
-- zapis do `PIPE_BUF` bajtów jest atomowy, więc linie się nie mieszają.
+Zapis do `PIPE_BUF` bajtów jest atomowy. Zmieścimy w tym limicie całą linię razem ze znakiem końca wiersza, żeby notowania się nie mieszały.
 
-`forwarded` liczy pełne zapisy, nie poprawne notowania. `dropped` liczy rekordy, których nie udało się zapisać do potoku. Błędna cena może więc zwiększyć zarówno `forwarded` w dzienniku, jak i `rejected` na ekranie.
+Licznik `dropped` pokaże, ile rekordów nie trafiło do potoku, a `forwarded` policzy wszystkie linie zapisane w całości. Dopiero ekran sprawdzi ceny, więc notowanie z błędną ceną może zwiększyć zarówno `forwarded` w dzienniku, jak i `rejected` na ekranie.
 
-Dodaj nagłówki do `main.cpp`:
+Zmień pliki w `meta-przestaw/recipes-apps/udp-listener/files/`. Najpierw dodaj nagłówki do `main.cpp`:
 
 ```cpp
 #include <fcntl.h>
@@ -206,7 +203,9 @@ Zmień linię z opisem użycia:
             std::cout << "Usage: udp-listener [--group IP] [--port PORT] [--output FIFO]\n";
 ```
 
-Oba programy C++ potrzebują tego samego kodu zapisu. Zapisz `fifo.hpp` obok `main.cpp` odbiornika i dopisz `file://fifo.hpp` do `SRC_URI` receptury. Otwieramy potok dla każdej linii. Kosztuje to dodatkowe wywołanie systemowe, ale po rozłączeniu nie zostaje nam nieaktualny deskryptor.
+W następnej lekcji do tego samego potoku będzie pisał kolektor HTTPS. Żeby oba programy C++ mogły korzystać z tego samego kodu, zapisz `fifo.hpp` obok `main.cpp` odbiornika i dopisz `file://fifo.hpp` do `SRC_URI` receptury.
+
+Dla każdej linii otwieramy potok i zamykamy go po próbie zapisu. Wymaga to dodatkowych wywołań systemowych, ale po rozłączeniu czytnika nie zostaje nam otwarty deskryptor.
 
 ```cpp
 #pragma once
@@ -252,8 +251,7 @@ struct FifoSink {
 
 W `main.cpp` dodaj `#include "fifo.hpp"`.
 
-W `main()`, po dwóch wywołaniach `sigaction()`, zignoruj `SIGPIPE`.
-Bez tej linii zamknięty czytelnik kończy proces:
+W `main()`, po dwóch wywołaniach `sigaction()`, zignoruj `SIGPIPE`. Inaczej próba zapisu po odłączeniu czytnika zakończy proces, zanim obsłużymy `EPIPE`:
 
 ```cpp
     ::signal(SIGPIPE, SIG_IGN);
@@ -268,7 +266,9 @@ Przed pętlą odbioru utwórz obiekt wyjścia:
     }
 ```
 
-Zostaw deklarację `buf`. W `main.cpp` zastąp całą pętlę `while`, aż do wywołania z `IP_DROP_MEMBERSHIP` (bez niego). W Linuksie z flagą `MSG_TRUNC` dostajesz pełną długość datagramu, nawet jeśli nie zmieścił się w `buf`. Zanim odczytasz pierwszy bajt, sprawdź najpierw błąd, a potem długość.
+W `main.cpp` zastąp całą pętlę `while`. Zachowaj deklarację `buf` przed pętlą i wywołanie z `IP_DROP_MEMBERSHIP` po niej.
+
+W Linuksie `recvfrom()` z flagą `MSG_TRUNC` zwraca pełną długość datagramu, nawet jeśli nie zmieścił się w `buf`. Przed odczytem z bufora sprawdź więc najpierw, czy wywołanie się powiodło, a potem porównaj tę długość z rozmiarem bufora.
 
 ```cpp
     while (g_running.load()) {
@@ -302,7 +302,9 @@ Zostaw deklarację `buf`. W `main.cpp` zastąp całą pętlę `while`, aż do wy
     }
 ```
 
-Czyść tylko tekst w logu. Zamiana bajtu sterującego na kropkę mogłaby zmienić śmieci w poprawną cenę. Datagram o długości dokładnie 2048 bajtów się mieści. Przy 2049 bajtach oczekuj komunikatu `oversized datagram` i braku zapisu do FIFO.
+Datagram o długości 2048 bajtów mieści się w buforze. Przy 2049 bajtach odbiornik wypisze `oversized datagram` i nic nie zapisze do FIFO.
+
+Zwróć uwagę, że bajty sterujące zastępujemy kropkami tylko w dzienniku. Gdybyśmy tak samo zmienili dane przed zapisem do FIFO, parser mógłby uznać kropkę za separator dziesiętny i przyjąć błędną cenę.
 
 W `udp-listener.service` zmień `ExecStart=` i dodaj grupę:
 
@@ -317,7 +319,7 @@ Restart=on-failure
 RestartSec=2
 ```
 
-Dodaj zależność czasu działania do `udp-listener_1.0.bb`:
+Dopisz w `udp-listener_1.0.bb` zależność potrzebną w czasie działania:
 
 ```bitbake
 RDEPENDS:${PN} += "trading-common"
@@ -325,7 +327,11 @@ RDEPENDS:${PN} += "trading-common"
 
 ## 4. `quote-screen`: parser i ekran
 
-Zostaw `quotes.py` z pierwszego ćwiczenia. Obok zapisz poniższy plik. Potok bez nadawców zwraca EOF. W Linuksie nieblokujący odczyt kończy się wtedy od razu, więc między próbami usypiamy proces. Dopóki czytnik nie zamknie potoku, nadawca może wznowić wysyłanie danych. Odświeżamy ekran nawet wtedy, gdy nie ma nowych bajtów.
+Ekran ma pokazywać wiek ofert nawet wtedy, gdy przestają napływać notowania. Dlatego co pół sekundy próbujemy odczytać dane bez blokowania i odświeżamy tabelę.
+
+Gdy potok jest pusty i nikt nie ma go otwartego do zapisu, odczyt od razu zwraca koniec danych (EOF). Zostawiamy potok otwarty do odczytu, żeby po ponownym uruchomieniu nadawcy ekran znów odbierał notowania.
+
+Zostaw `quotes.py` z pierwszego ćwiczenia i zapisz obok niego poniższy plik:
 
 `meta-przestaw/recipes-trading/quote-screen/files/quote-screen.py`:
 
@@ -404,9 +410,11 @@ do_install() {
 RDEPENDS:${PN} = "python3-core trading-common"
 ```
 
-`quote-screen` nie ma unitu systemd. Uruchamia go człowiek po zalogowaniu.
+Program `quote-screen` uruchomisz ręcznie po zalogowaniu, więc nie potrzebuje unitu systemd.
 
 ## 5. Test na hoście przed buildem
+
+Najpierw sprawdź parser. Powinien przyjąć notowanie sprzed dokładnie 15 sekund i odrzucić wszystkie rekordy z pętli, w tym starszy o milisekundę. Jeśli tak się stanie, Python zakończy pracę bez komunikatu:
 
 ```bash
 cd meta-przestaw/recipes-trading/quote-screen/files
@@ -430,7 +438,9 @@ ip link show
 
 <!-- OUTPUT: ip -4 route get 239.255.0.1 (host) -->
 
-Sprawdź `dev` i `src`. Potrzebujesz aktywnego interfejsu z adresem IPv4 i flagą `MULTICAST` w sieci, w której wolno wysyłać ruch testowy. Jeśli trasa jest właściwa, nic nie zmieniaj. W przeciwnym razie przenieś ćwiczenie do odizolowanej maszyny wirtualnej. Tylko gdy **brakuje trasy** i administrujesz tą maszyną, możesz dodać trasę do jednej grupy. W osobnym terminalu ustaw `dev` na nazwę sprawdzonego interfejsu testowego i zostaw terminal otwarty:
+Sprawdź nazwę interfejsu (`dev`) i adres źródłowy (`src`). Potrzebujesz aktywnego interfejsu z adresem IPv4 i flagą `MULTICAST` w sieci, w której wolno wysyłać ruch testowy. Jeśli trasa jest właściwa, nic nie zmieniaj. W przeciwnym razie przenieś ćwiczenie do odizolowanej maszyny wirtualnej.
+
+Tylko gdy **brakuje trasy** i administrujesz tą maszyną wirtualną, możesz dodać trasę do jednej grupy. W osobnym terminalu ustaw `dev` na nazwę sprawdzonego interfejsu testowego i zostaw terminal otwarty:
 
 ```bash
 sudo ip route add 239.255.0.1/32 dev "${dev:?set dev first}" metric 5050
@@ -439,8 +449,7 @@ ip -4 route get 239.255.0.1
 
 Przerwij, jeśli dodanie trasy się nie powiodło lub wynik jest błędny. Tylko zmiana trasy wymaga uprawnień administratora. Po teście (także po nieudanej weryfikacji) usuń trasę poleceniem `sudo ip route del 239.255.0.1/32 dev "$dev" metric 5050` **wyłącznie wtedy, gdy udało ci się ją dodać** i wpis się nie zmienił.
 
-Zbuduj odbiornik na hoście i połącz trzy programy przez FIFO w bieżącym katalogu.
-Każdy blok uruchom w osobnym terminalu:
+Zbuduj odbiornik na hoście i uruchom każdy z poniższych bloków w osobnym terminalu, w katalogu głównym kursu. Generator wyśle datagramy przez UDP, a odbiornik przekaże je do ekranu przez FIFO:
 
 ```bash
 cmake -S meta-przestaw/recipes-apps/udp-listener/files -B build-host
@@ -457,16 +466,19 @@ python3 meta-przestaw/recipes-trading/quote-screen/files/quote-screen.py --input
 python3 meta-przestaw/recipes-trading/quote-generator/files/quote-generator.py
 ```
 
-Ekran pokazuje wiersze `AAA`, `BBB` i `CCC`. Ceny zmieniają się co sekundę.
-Terminal odbiornika pokazuje jedną linię `from=... payload="v1,..."` na datagram.
+W terminalu odbiornika zobaczysz po jednej linii `from=... payload="v1,..."` na datagram, a na ekranie wiersze `AAA`, `BBB` i `CCC` z cenami zmieniającymi się co sekundę.
 
-Zamknij tylko ekran. Obserwuj wzrost `dropped`, otwórz ekran ponownie i sprawdź `forwarded`. Zatrzymaj generator na ponad 15 sekund. Wiek ofert ma rosnąć, a przy każdym wierszu ma się pojawić `STALE`. Wznów generator, potem uruchom ponownie sam odbiornik. W obu przypadkach ten sam ekran powinien wrócić do pracy. Używaj jednego czytnika, bo dwa podzielą między siebie strumień.
+Zamknij tylko ekran. W terminalu odbiornika zacznie rosnąć `dropped`. Po ponownym otwarciu ekranu powinien znów rosnąć `forwarded`. Uruchamiaj tylko jeden czytnik, bo dwa podzielą między siebie strumień.
+
+Teraz zatrzymaj generator na ponad 15 sekund. Wiek ofert powinien rosnąć, aż przy każdym wierszu pojawi się `STALE`. Wznów generator, a potem uruchom ponownie sam odbiornik. W obu przypadkach ceny powinny znów się zmieniać bez ponownego uruchamiania ekranu.
+
+Sprawdź jeszcze typ pliku potoku:
 
 ```bash
 test -p quotes.fifo && ls -l quotes.fifo
 ```
 
-Pierwszy znak w wyniku `ls` powinien być równy `p`.
+Litera `p` na początku wyniku `ls` oznacza nazwany potok.
 
 Zatrzymaj wszystkie trzy programy przez `Ctrl-C` i usuń `quotes.fifo` oraz `build-host/`.
 
@@ -478,10 +490,9 @@ kas shell kas.yml -c "bitbake trading-common quote-generator quote-screen udp-li
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake trading-common quote-generator quote-screen udp-listener" (last lines) -->
 
-Build kończy się bez linii `ERROR:`.
-Obrazy powstaną w [lekcji M3.03](../03-product/12-images.md).
+Jeśli budowanie zakończyło się bez komunikatów `ERROR:`, mamy już pakiety do wyświetlania notowań z UDP. Zanim zbudujemy obrazy w [lekcji M3.03](../03-product/12-images.md), podłączymy do tego samego ekranu źródło HTTPS.
 
-**Buildroot (pomiń w Yocto)** W [lekcji M5.04](../05-release/20-buildroot.md) spakujemy te same cztery części.
+**Buildroot (pomiń w Yocto)** W [lekcji M5.04](../05-release/20-buildroot.md) zrobimy z tych samych czterech części pakiety Buildroota.
 
 ---
 

@@ -1,18 +1,15 @@
 # M1.03. Cache pobrań i cache stanu współdzielonego
 
-Bez wspólnego cache każdy katalog budowania pobiera i kompiluje te same źródła od nowa.
+Ustawimy dwa wspólne katalogi: cache pobrań i cache stanu współdzielonego (sstate). Dzięki nim BitBake może wykorzystać pobrane źródła i gotowe wyniki zadań, nawet jeśli kolejny obraz budujemy w innym katalogu.
 
-Yocto używa dwóch cache:
-
-| Zmienna | Zawartość | Współdzielony między |
+| Zmienna | Zawartość | Kiedy można użyć ponownie |
 | --- | --- | --- |
-| `DL_DIR` | pobrane archiwa źródeł i lustra repozytoriów Git | wszystkimi buildami na hoście |
-| `SSTATE_DIR` | wyniki pojedynczych zadań (shared state, sstate) | buildami o zgodnych sygnaturach zadań |
+| `DL_DIR` | pobrane archiwa źródeł i lustra repozytoriów Git | przy każdym budowaniu na tym hoście |
+| `SSTATE_DIR` | wyniki poszczególnych zadań | gdy zgadzają się sygnatury zadań |
 
-BitBake liczy sygnaturę każdego zadania z jego danych wejściowych.
-Jeśli sygnatura pasuje do obiektu w `SSTATE_DIR`, BitBake odtwarza ten obiekt i pomija zadanie.
+Te same źródła nie zawsze dają ten sam wynik. Dlatego BitBake oblicza z danych wejściowych każdego zadania jego sygnaturę. Jeśli znajdzie w `SSTATE_DIR` wynik o pasującej sygnaturze, odtworzy go zamiast ponownie wykonywać zadanie.
 
-W każdej nowej powłoce przed uruchomieniem kas wskaż te same dwa katalogi poza repozytorium:
+Utwórz oba katalogi poza repozytorium. W każdej nowej powłoce przed uruchomieniem kas powtórz obie linie z `export`:
 
 ```bash
 mkdir -p ~/yocto-cache/downloads ~/yocto-cache/sstate
@@ -20,9 +17,7 @@ export DL_DIR=~/yocto-cache/downloads
 export SSTATE_DIR=~/yocto-cache/sstate
 ```
 
-kas przekazuje `DL_DIR` i `SSTATE_DIR` ze środowiska do buildu.
-
-Sprawdź wartości, których używa BitBake:
+Sprawdź, jakie wartości `DL_DIR` i `SSTATE_DIR` narzędzie kas przekazało ze środowiska do BitBake:
 
 ```bash
 kas shell kas.yml -c "bitbake-getvar --value DL_DIR && bitbake-getvar --value SSTATE_DIR"
@@ -30,15 +25,11 @@ kas shell kas.yml -c "bitbake-getvar --value DL_DIR && bitbake-getvar --value SS
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake-getvar --value DL_DIR && bitbake-getvar --value SSTATE_DIR" -->
 
-Obie linie pokazują ścieżki w `~/yocto-cache`.
-Po pierwszym buildzie `~/yocto-cache/sstate` zawiera podkatalogi.
+Obie ścieżki powinny prowadzić do katalogów w `~/yocto-cache`. Gdy w następnej lekcji zbudujesz pierwszy obraz, w `~/yocto-cache/sstate` pojawią się podkatalogi z wynikami zadań.
 
 **Buildroot (pomiń w Yocto)**
 
-Cache pobrań ustawiasz przez `BR2_DL_DIR` w konfiguracji albo w zmiennej środowiskowej.
-Buildroot nie ma stanu współdzielonego dla całych pakietów.
-`BR2_CCACHE=y` przechowuje tylko wyniki kompilatora.
-Zmiana opcji, która dotyczy wielu pakietów, wymaga `make clean all`.
+W Buildroocie cache pobrań wskazujesz przez `BR2_DL_DIR` w konfiguracji lub w środowisku. Nie ma jednak odpowiednika sstate dla całych pakietów. Opcja `BR2_CCACHE=y` pozwala zachować tylko wyniki pracy kompilatora, więc po zmianie opcji dotyczącej wielu pakietów trzeba wykonać `make clean all`.
 
 ---
 

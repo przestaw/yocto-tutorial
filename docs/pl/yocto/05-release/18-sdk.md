@@ -1,10 +1,8 @@
 # M5.02. SDK dla programistów aplikacji
 
-Jak zbudować `quote-collector` poza BitBake, ale z tym samym kompilatorem i bibliotekami co w obrazie?
-Ta osoba nie uruchamia BitBake.
+Zbudujemy `quote-collector` poza BitBake, ale z tym samym kompilatorem i bibliotekami, których użyliśmy do zbudowania obrazu.
 
-SDK (software development kit) to samoinstalujący się skrypt.
-Zawiera cross-kompilator i sysroot z bibliotekami i nagłówkami obrazu.
+Programiście aplikacji wystarczy do tego zestaw narzędzi, czyli SDK (software development kit). Dostarczymy go w postaci skryptu, który zainstaluje kompilator skrośny, biblioteki i nagłówki.
 
 Zbuduj SDK dla obrazu samodzielnego:
 
@@ -15,9 +13,9 @@ ls build/tmp/deploy/sdk/
 
 <!-- OUTPUT: ls build/tmp/deploy/sdk/ -->
 
-Katalog zawiera instalator z rozszerzeniem `.sh`.
+Na liście odszukaj instalator z rozszerzeniem `.sh`. Otwórz czystą powłokę w katalogu repozytorium i po wyświetleniu pytania podaj ścieżkę do jednego instalatora dla ARM64. Wczytaj środowisko SDK tylko w tej powłoce.
 
-W katalogu repozytorium otwórz czystą powłokę. Wybierz z listy dokładnie jeden instalator ARM64. Wczytaj środowisko tylko w tej powłoce. Natywny sysroot zawiera narzędzia wykonywane na hoście, a docelowy nagłówki i biblioteki zgodne z gościem.
+Zwróć uwagę na dwa katalogi, których ścieżki wypisze powłoka. W pierwszym (natywny sysroot) są narzędzia uruchamiane na hoście, a w drugim (docelowy sysroot) nagłówki i biblioteki zgodne z systemem gościa.
 
 ```bash
 read -r -p 'SDK installer path: ' installer
@@ -36,7 +34,19 @@ file build-sdk-arm64/quote-collector
 
 <!-- OUTPUT: file build-sdk-arm64/quote-collector -->
 
-Szukaj pliku ELF dla AArch64 i ścieżek libcurl w docelowym sysroot. Jeśli brakuje pliku narzędziowego CMake, dopisz `TOOLCHAIN_HOST_TASK:append = " nativesdk-cmake"` do konfiguracji SDK. Gdy brakuje nagłówków, dodaj pakiet z [lekcji M2.05](../02-service/08-packages.md) do `TOOLCHAIN_TARGET_TASK:append`. Wygeneruj i zainstaluj SDK ponownie, a następnie ponów próbę w czystym katalogu budowania.
+Sprawdź, czy ścieżki do libcurl prowadzą do docelowego sysroot i czy wynik kompilacji to plik ELF dla AArch64.
+
+Jeśli w SDK brakuje narzędzia albo nagłówków, dodaj w `kas.yml` pod kluczem `local_conf_header:` osobny blok `sdk:`. Konfiguracja ARM64 dołącza ten plik. Wpisz tylko potrzebne linie:
+
+```yaml
+  sdk: |
+    TOOLCHAIN_HOST_TASK:append = " nativesdk-cmake"
+    TOOLCHAIN_TARGET_TASK:append = " curl-dev"
+```
+
+Pierwsza linia dodaje plik konfiguracji narzędzi dla CMake, a druga nagłówki curl. Nazwę pakietu z nagłówkami sprawdzisz tak jak w [lekcji M2.05](../02-service/08-packages.md). Spacja na początku wartości jest potrzebna, bo `:append` nie dodaje separatora. Po zmianie ponownie wygeneruj i zainstaluj SDK, a próbę powtórz w czystym katalogu budowania.
+
+SDK pokazuje, z czym kompilujemy. Co z tego faktycznie trafiło do obrazu, powiedzą manifesty z następnej lekcji.
 
 ---
 

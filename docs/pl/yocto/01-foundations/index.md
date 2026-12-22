@@ -4,7 +4,7 @@ title: M1. Fundamenty
 
 # M1. Fundamenty
 
-Zacznij od jednej oferty na hoście. Zanim dodasz odbiornik, uruchom minimalny system.
+Najpierw sprawdzimy na hoście, jak program rozpoznaje poprawne notowanie. Potem zbudujemy minimalny system i uruchomimy go w QEMU, żeby sprawdzić konfigurację jeszcze przed dodaniem odbiornika.
 
 - [M1.01. Skąd się biorą notowania](00-quotes.md)
 - [M1.02. Wymagania hosta](01-host.md)

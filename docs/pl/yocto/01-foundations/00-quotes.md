@@ -1,6 +1,8 @@
 # M1.01. Skąd się biorą notowania
 
-Kupujący oferuje 100,01. Sprzedający chce 100,03. Ile wynosi różnica i sprzed ilu sekund jest ta oferta? Zacznijmy od jednej linii na standardowym wejściu. Na razie wystarczą Linux i Python w wersji co najmniej 3.10.
+Kupujący oferuje 100,01, a sprzedający chce 100,03. Różnica między ceną sprzedaży a ceną kupna to spread. Tutaj wynosi 0,02. Zanim pokażemy go na ekranie, sprawdzimy, czy ceny są poprawne i czy notowanie jest jeszcze aktualne.
+
+Na razie wystarczą Linux i Python 3.10 lub nowszy. Pobierz repozytorium i przejdź do wersji kodu z pierwszego modułu:
 
 ```bash
 git clone --branch master https://github.com/przestaw/yocto-tutorial.git
@@ -8,7 +10,7 @@ cd yocto-tutorial
 git switch --detach m1-first-image
 ```
 
-Polecenia wykonuj w głównym katalogu repozytorium. Pierwsza wersja zawiera już poniższy parser. Przeczytaj go i podaj mu dwa przykładowe wiersze.
+Tag `m1-first-image` wskazuje commit, w którym jest już nasz parser. Opcja `--detach` pozwala obejrzeć tę wersję bez przełączania się na gałąź. Kolejne polecenia wykonuj w głównym katalogu repozytorium.
 
 Każde notowanie to jedna linia ASCII:
 
@@ -16,11 +18,11 @@ Każde notowanie to jedna linia ASCII:
 v1,SYMBOL,BID,ASK,UNIX_MS
 ```
 
-`v1` to wersja formatu. `UNIX_MS` to czas notowania w milisekundach od epoki Uniksa.
+Po wersji formatu (`v1`) i symbolu instrumentu (`AAA`, `BBB` lub `CCC`) nadawca podaje najlepszą cenę kupna (`BID`) i sprzedaży (`ASK`). Wszystkie trzy instrumenty są fikcyjne. Ostatnie pole, `UNIX_MS`, zawiera czas notowania w milisekundach od epoki Uniksa.
 
-Nadawca podaje kolejno najlepszą cenę kupna i sprzedaży. Użyjemy trzech fikcyjnych instrumentów. W datagramie mieści się jeden rekord bez znaku końca linii. W pliku i potoku nazwanym każdy rekord kończy się znakiem LF.
+Żeby obliczyć wiek notowania, parser odejmuje ten czas od bieżącego (`now - stamp`). Odrzuca notowania z przyszłości i te starsze niż 15 sekund, czyli 15 000 milisekund.
 
-`meta-przestaw/recipes-trading/quote-screen/files/quotes.py`:
+Zobacz, jak parser sprawdza te warunki w pliku `meta-przestaw/recipes-trading/quote-screen/files/quotes.py`:
 
 ```python
 import math
@@ -58,6 +60,8 @@ if __name__ == "__main__":
             print(f"{symbol} spread={ask - bid:.2f}")
 ```
 
+Podaj na standardowe wejście programu dwa wiersze: notowanie z bieżącym czasem i tekst, który nie pasuje do formatu:
+
 ```bash
 printf 'v1,AAA,100.01,100.03,%s\nbad line\n' "$(date +%s%3N)" |
   python3 meta-przestaw/recipes-trading/quote-screen/files/quotes.py
@@ -65,17 +69,21 @@ printf 'v1,AAA,100.01,100.03,%s\nbad line\n' "$(date +%s%3N)" |
 
 <!-- OUTPUT: printf ... | python3 meta-przestaw/recipes-trading/quote-screen/files/quotes.py -->
 
-Sprawdź odejmowanie: spread powinien wynieść 0,02. Parser ma odrzucić drugą linię. Wstaw `NaN` zamiast ceny kupna. Samo porównanie z zerem nie wystarczyłoby do wykrycia błędu. Liczb zmiennoprzecinkowych używamy do wyświetlania cen, nie do rozliczeń.
+Dla pierwszego wiersza sprawdź, czy spread wynosi 0,02. Drugi wiersz parser powinien odrzucić. Liczb zmiennoprzecinkowych używamy tu do wyświetlania cen, nie do rozliczeń.
 
-Teraz podaj znacznik czasu równy zero. Parser liczy czas w milisekundach.
+Wstaw `NaN` zamiast ceny kupna. Parser odrzuci notowanie, ale w tym przypadku wystarczyłby już warunek `0 < bid`, bo dla `NaN` zwraca `False`. Przywróć cenę kupna i wstaw `inf` zamiast ceny sprzedaży. Teraz `0 < bid <= ask` jest prawdą, choć cena sprzedaży jest nieskończona. Właśnie dlatego parser sprawdza obie ceny za pomocą `math.isfinite`.
+
+Na koniec zostaw poprawne ceny, ale podaj znacznik czasu równy zero:
 
 ```bash
 printf 'v1,AAA,1,2,0\n' | python3 meta-przestaw/recipes-trading/quote-screen/files/quotes.py
 ```
 
-Parser odrzuca przeterminowaną ofertę.
+Parser znów odrzuci notowanie, bo od początku epoki Uniksa upłynęło znacznie więcej niż 15 sekund.
 
-Co się stanie, gdy zamkniesz ekran? Odbiornik działa dalej, ale nie gromadzi notowań. Kiedy wrócisz, zobaczysz najbliższą aktualizację zamiast kolejki starych cen.
+W gotowym terminalu dane do parsera dostarczy jeden z dwóch programów w C++. Pierwszy odbierze notowania rozsyłane do grupy przez UDP (User Datagram Protocol). Każdy datagram zawiera jedno notowanie bez znaku końca linii. Drugi program pobierze notowania przez HTTPS, czyli HTTP z połączeniem zabezpieczonym przez TLS (Transport Layer Security).
+
+Oba programy przekazują notowania do ekranu przez nazwany potok FIFO (first in, first out). W potoku, tak jak w pliku, koniec rekordu oznaczamy znakiem LF.
 
 ```text
 trading-screen-image (offline)
@@ -96,15 +104,13 @@ trading-standalone-image (online)
                      /run/trading/quotes.fifo --> quote-screen (same parser)
 ```
 
-UDP to User Datagram Protocol.
-FIFO (first in, first out) to nazwany potok w systemie plików.
-HTTPS to HTTP przez TLS (Transport Layer Security).
+Odbiornik próbuje otworzyć FIFO do zapisu w trybie nieblokującym. Jeśli zamkniesz ekran i nikt nie czyta z potoku, próba otwarcia od razu kończy się błędem. Odbiornik pomija wtedy bieżące notowanie i działa dalej. Po ponownym uruchomieniu ekranu zobaczysz następną aktualizację, a nie kolejkę starych cen.
 
-Oba obrazy zbudujemy dla `qemux86-64` i `qemuarm64` za pomocą Yocto Project 6.0 Wrynose (LTS), BitBake 2.18 i kas. Oba źródła danych uruchomimy sami. W [lekcji M5.04](../05-release/20-buildroot.md) spakujemy te same źródła w Buildroocie.
+Oba źródła notowań uruchomimy sami. Obrazy dla `qemux86-64` i `qemuarm64` zbudujemy za pomocą Yocto Project 6.0 Wrynose (LTS), BitBake 2.18 i kas. W [lekcji M5.04](../05-release/20-buildroot.md) użyjemy tych samych źródeł programu w Buildroocie.
 
 ## Jak korzystać z kodu
 
-Zacznij od [m1-first-image](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image). Możesz czytać gotowe pliki albo rozwiązywać ćwiczenia na własnej gałęzi. Przed zmianą taga zapisz zmiany na tej gałęzi i sprawdź, czy `git status --short` nic nie wypisuje. Nie nadpisuj swojej pracy, żeby przejść do kolejnej lekcji.
+Każdy moduł ma swój tag, począwszy od [m1-first-image](https://github.com/przestaw/yocto-tutorial/tree/m1-first-image). Jeśli chcesz samodzielnie rozwiązywać ćwiczenia, utwórz własną gałąź przed edycją plików. Zanim przejdziesz do kolejnego tagu, zapisz zmiany w commicie na swojej gałęzi i sprawdź, czy `git status --short` nic nie wypisuje.
 
 Polecenie `git log --reverse --oneline m1-first-image..m2-service` pokaże, jak powstała usługa. Zmiany między etapami porównasz przez `git diff m2-service m3-product -- meta-przestaw`.
 
@@ -114,9 +120,11 @@ Od M3 przed uruchomieniem BitBake wystaw własny certyfikat zgodnie z [lekcją M
 
 - Polecenia zaczynające się od `kas` uruchamiasz na hoście, w katalogu głównym repozytorium.
 - Polecenia wewnątrz `kas shell ... -c "..."` działają w środowisku BitBake.
-- Polecenia zaczynające się od `#` w bloku tekstowym uruchamiasz w gościu QEMU.
+- Polecenia zaczynające się od `#` w bloku tekstowym wykonuj w systemie gościa w QEMU.
 
-![Architektura Yocto: warstwy, receptury, BitBake i obraz](../img/yocto-architecture.svg)
+![Architektura Yocto: warstwy, receptury, BitBake i obraz](../img/yocto-architecture-pl.svg)
+
+Parser działa już na hoście. Teraz przygotujemy ten sam komputer do zbudowania systemu, w którym uruchomimy terminal.
 
 ---
 

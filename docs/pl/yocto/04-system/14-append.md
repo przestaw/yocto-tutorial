@@ -1,10 +1,8 @@
 # M4.02. Zmiana receptury z innej warstwy: `.bbappend`
 
-Tekst przed logowaniem pochodzi z `/etc/issue`. Żeby go zmienić bez edycji OE-Core, rozszerz recepturę `base-files` plikiem `.bbappend`. Znak `%` pasuje do każdej wersji.
+Komunikat przed logowaniem pochodzi z pliku `/etc/issue`. Podmienimy ten plik w obu obrazach bez modyfikowania OE-Core. W tym celu rozszerzymy recepturę `base-files` we własnej warstwie za pomocą pliku `.bbappend`.
 
-Zmiany dotyczą tylko konfiguracji z `OVERRIDES:append = ":przestaw"` w `kas.yml`.
-
-`meta-przestaw/recipes-core/base-files/base-files_%.bbappend` w repozytorium:
+Otwórz `meta-przestaw/recipes-core/base-files/base-files_%.bbappend`. Znak `%` w nazwie pasuje do każdej wersji receptury:
 
 ```bitbake
 FILESEXTRAPATHS:prepend:przestaw := "${THISDIR}/files:"
@@ -16,16 +14,17 @@ do_install:append:przestaw() {
 }
 ```
 
-`meta-przestaw/recipes-core/base-files/files/issue`:
+Przyrostek `:przestaw` ogranicza zmiany do konfiguracji z `OVERRIDES:append = ":przestaw"` w `kas.yml`. W takiej konfiguracji `SRC_URI` wskazuje dodatkowy plik `issue`, a na końcu zadania `do_install` nasza wersja zastępuje oryginał.
+
+Tak wygląda plik `meta-przestaw/recipes-core/base-files/files/issue`:
 
 ```text
 przestaw-image (Yocto 6.0 Wrynose) \n \l
 ```
 
-`FILESEXTRAPATHS:prepend` każe BitBake szukać najpierw w `files/` tej warstwy.
-`:=` rozwija `${THISDIR}` w czasie parsowania, więc ścieżka wskazuje warstwę, a nie OE-Core. Dwukropek na końcu oddziela ścieżkę od kolejnej.
+Dzięki `FILESEXTRAPATHS:prepend` BitBake szuka pliku najpierw w katalogu `files/` naszej warstwy. Operator `:=` rozwija `${THISDIR}` już przy odczycie pliku `.bbappend`, więc ścieżka prowadzi do naszej warstwy, a nie do OE-Core. Końcowy dwukropek oddziela ją od następnej ścieżki.
 
-Sprawdź, które pliki append dotyczą receptury:
+Sprawdź, które pliki `.bbappend` rozszerzają recepturę:
 
 ```bash
 kas shell kas.yml -c "bitbake-layers show-appends base-files"
@@ -33,30 +32,26 @@ kas shell kas.yml -c "bitbake-layers show-appends base-files"
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake-layers show-appends base-files" -->
 
-Wynik wymienia `meta-przestaw/recipes-core/base-files/base-files_%.bbappend`.
-Przed zmianą treści `issue` nad polem logowania zobaczysz `przestaw-image (Yocto 6.0 Wrynose)`.
+Na liście powinien się znaleźć `meta-przestaw/recipes-core/base-files/base-files_%.bbappend`. Na razie oba obrazy wyświetlają przed logowaniem `przestaw-image (Yocto 6.0 Wrynose)`, bo korzystają z tej samej receptury `base-files`.
 
-`base-files` to jedna receptura dla wszystkich obrazów, więc oba obrazy produktu pokazują ten sam tekst.
-Na gałęzi ćwiczeniowej wpisz do `issue` tekst `Lightweight Trading Information Screen \n \l`. Przebuduj i uruchom obraz:
+Na gałęzi ćwiczeniowej zastąp zawartość `issue` tekstem `Lightweight Trading Information Screen \n \l`. Zbuduj ponownie jeden z obrazów i uruchom go:
 
 ```bash
 kas build kas.yml:kas/trading-screen.yml
 kas shell kas.yml:kas/trading-screen.yml -c "runqemu qemux86-64 trading-screen-image nographic slirp"
 ```
 
-W QEMU:
+W QEMU odczytaj zainstalowany plik:
 
-```bash
-cat /etc/issue
+```text
+# cat /etc/issue
 ```
 
-Zamiast `przestaw-image` powinien pojawić się napis `Lightweight Trading Information Screen`.
+Zamiast `przestaw-image` powinien pojawić się napis `Lightweight Trading Information Screen`. W następnej lekcji użyjemy pliku `.bbappend`, żeby dołączyć fragment konfiguracji kernela.
 
 **Buildroot (pomiń w Yocto)**
 
-Buildroot zmienia pliki docelowe nakładką na główny system plików (rootfs overlay).
-`buildroot-external/board/przestaw/rootfs-overlay/etc/issue` zastępuje `/etc/issue`.
-`BR2_ROOTFS_OVERLAY` wskazuje ten katalog.
+W Buildroot zmienna `BR2_ROOTFS_OVERLAY` wskazuje katalog z nakładką na główny system plików (rootfs overlay). Plik `buildroot-external/board/przestaw/rootfs-overlay/etc/issue` z tej nakładki zastępuje `/etc/issue`.
 
 ---
 

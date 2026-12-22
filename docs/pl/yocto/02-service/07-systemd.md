@@ -1,8 +1,8 @@
 # M2.04. systemd
 
-Systemd ma uruchamiać odbiornik razem z systemem i wznawiać jego pracę po awarii.
+Zbudujemy obraz, w którym systemd uruchamia odbiornik przy rozruchu i ponownie po awarii. Sprawdzimy też, czy po uruchomieniu program rzeczywiście zaczął nasłuchiwać.
 
-W `kas.yml` wybieramy system inicjalizacji wprost:
+W `kas.yml` wybieramy systemd jako system inicjalizacji:
 
 ```yaml
 local_conf_header:
@@ -10,7 +10,7 @@ local_conf_header:
     INIT_MANAGER = "systemd"
 ```
 
-Unit `udp-listener.service` w repozytorium:
+W unicie `udp-listener.service` określamy, jak uruchomić program i co zrobić po awarii:
 
 ```ini
 [Unit]
@@ -30,16 +30,16 @@ RestartSec=2
 WantedBy=multi-user.target
 ```
 
-Receptura łączy unit z pakietem:
+Po awarii systemd odczeka dwie sekundy, zanim ponownie uruchomi program. Żeby usługa startowała też przy rozruchu, w recepturze odbiornika przypisujemy unit do pakietu i włączamy automatyczne uruchamianie:
 
 ```bitbake
 SYSTEMD_SERVICE:${PN} = "udp-listener.service"
 SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 ```
 
-Klasa `systemd` włącza unit podczas składania obrazu.
+Klasa `systemd` włącza unit podczas składania obrazu. Sam pakiet musimy jeszcze dodać do obrazu.
 
-Przy `Type=simple` systemd nie czeka na `sd_notify`. W `main.cpp` odbiornik wypisuje komunikat startowy dopiero po udanych `bind` i `IP_ADD_MEMBERSHIP`. Oprócz stanu usługi sprawdź więc dziennik. Dlaczego usługa trafiła do tego obrazu? Zajrzyj do `meta-przestaw/recipes-core/images/przestaw-image.bb`:
+Zajrzyj do `meta-przestaw/recipes-core/images/przestaw-image.bb`. Odbiornik znajdziesz na liście pakietów w zmiennej `IMAGE_INSTALL`:
 
 ```bitbake
 SUMMARY = "Minimal systemd image with the udp-listener C++ service"
@@ -73,7 +73,9 @@ kas shell kas.yml -c "runqemu qemux86-64 przestaw-image nographic slirp"
 
 <!-- OUTPUT: kas build kas.yml (last lines) -->
 
-Sprawdź usługę w gościu:
+Przy `Type=simple` systemd nie czeka, aż program zgłosi gotowość przez `sd_notify`. Z kodu w `main.cpp` wiemy jednak, że odbiornik wypisuje komunikat o nasłuchiwaniu dopiero wtedy, gdy uda się powiązać gniazdo z portem (`bind`) i dołączyć do grupy multicast (`IP_ADD_MEMBERSHIP`).
+
+Dlatego w QEMU sprawdź zarówno stan usługi, jak i dziennik z bieżącego rozruchu:
 
 ```text
 # systemctl status udp-listener
@@ -82,16 +84,17 @@ Sprawdź usługę w gościu:
 
 <!-- OUTPUT: systemctl status udp-listener; journalctl -u udp-listener -b (guest) -->
 
-Status pokazuje `active (running)`.
-Dziennik zawiera linię `udp-listener: listening on 239.255.0.1:5000`.
+Stan `active (running)` oznacza, że proces działa. Nasłuchiwanie potwierdza dopiero wpis w dzienniku: `udp-listener: listening on 239.255.0.1:5000`.
 
-W QEMU:
+Sprawdź jeszcze w QEMU, czy usługa ma się uruchamiać przy każdym rozruchu:
 
-```bash
-systemctl is-enabled udp-listener
+```text
+# systemctl is-enabled udp-listener
 ```
 
-`enabled` oznacza autostart. Jeśli usługa nie otworzyła gniazda, [sprawdź dziennik](../05-release/21-errors.md).
+Wynik `enabled` potwierdza, że automatyczne uruchamianie jest włączone. Jeśli usługa nie otworzyła gniazda, [sprawdź dziennik](../05-release/21-errors.md).
+
+Odbiornik może działać pod kontrolą systemd nawet wtedy, gdy nie korzysta z jego biblioteki. Sprawdzimy, jak użycie libsystemd wpływa na zależności receptury.
 
 ---
 

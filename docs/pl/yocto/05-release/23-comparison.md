@@ -18,7 +18,7 @@ Yocto, za pośrednictwem BitBake i OpenEmbedded, opisuje komponenty oprogramowan
 | Warianty produktu | Osobne konfiguracje | Kombinacje metadanych |
 | Obsługa zależności | Zależności pakietów i etapy budowania | Graf zależności zadań i sygnatury |
 
-W naszym projekcie Buildroot wykorzystuje osobne katalogi wynikowe dla kombinacji architektury i wariantu produktu. W Yocto łączymy konfigurację maszyny z definicją obrazu, wykorzystując tę samą warstwę.
+W naszym projekcie Buildroot wykorzystuje osobny katalog wynikowy dla każdej kombinacji architektury i wariantu produktu. W Yocto łączymy konfigurację maszyny z definicją obrazu, korzystając z tej samej warstwy.
 
 ## Przebudowa i cache
 
@@ -29,7 +29,7 @@ Yocto oblicza sygnatury zadań i na ich podstawie określa, które wyniki można
 | Scenariusz | Buildroot | Yocto |
 |---|---|---|
 | Zmiana kodu aplikacji | Jawne przebudowanie pakietu | Unieważnienie zadań na podstawie sygnatur, jeśli wejścia są śledzone |
-| Zmiana konfiguracji zależności | Może wymagać pełnego buildu | Unieważnianie na podstawie sygnatur |
+| Zmiana konfiguracji zależności | Może wymagać przebudowania całego systemu | Unieważnianie na podstawie sygnatur |
 | Nowy wariant obrazu | Osobny katalog wynikowy | Ponowne wykorzystanie zgodnych zadań |
 | Nowa architektura | Osobny katalog wynikowy | Częściowe wykorzystanie cache, szczególnie zadań natywnych |
 | Współdzielony cache CI | Pobrane źródła i cache kompilatora | Pobrane źródła i cache stanu współdzielonego |
@@ -52,16 +52,16 @@ Dodanie prostej aplikacji do Buildroota zazwyczaj wymaga fragmentu Makefile, wpi
 
 Yocto wymaga poznania dodatkowych mechanizmów: wykonywania zadań, rozwijania zmiennych, dziedziczenia receptur, warstw, nadpisywania konfiguracji i podziału oprogramowania na pakiety.
 
-Obie implementacje integrują tych samych pięć komponentów (`udp-listener`, `quote-generator`, `quote-collector`, `quote-screen`, `trading-common`). Kod źródłowy aplikacji jest współdzielony, różnią się metadane integracyjne.
+Obie implementacje integrują te same pięć komponentów (`udp-listener`, `quote-generator`, `quote-collector`, `quote-screen`, `trading-common`). Kod źródłowy aplikacji jest wspólny, różnią się natomiast metadane integracyjne.
 
-Późniejsza migracja między systemami oznacza konieczność przepisania znacznej części metadanych integracyjnych. Kod aplikacji, pliki CMake, patche i jednostki systemd często można zachować.
+Późniejsza migracja między systemami oznacza konieczność przepisania znacznej części tych metadanych. Kod aplikacji, pliki CMake, patche i unity systemd często można zachować.
 
 ## Kiedy wybrać które rozwiązanie
 
 | Wymaganie | Preferowane rozwiązanie |
 |---|---|
 | Niewielkie urządzenie o ustalonej funkcjonalności | Buildroot |
-| Szybkie uruchomienie sprzętu przy dostępnym odpowiednim BSP | Buildroot |
+| Szybkie uruchomienie płytki, dla której jest już pakiet wsparcia sprzętowego (BSP) | Buildroot |
 | Mały zespół bez dużego doświadczenia z systemami budowania | Buildroot |
 | Proste aktualizacje całego obrazu | Buildroot |
 | Kilka powiązanych platform sprzętowych | Yocto |

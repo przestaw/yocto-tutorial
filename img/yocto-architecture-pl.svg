@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="100%" role="img" aria-label="Architektura Yocto 6.0 Wrynose: warstwy, BitBake, wspólne cache, pakiety i obrazy QEMU">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b0b0e"/>
+      <stop offset="100%" stop-color="#111115"/>
+    </linearGradient>
+    <filter id="glow-green" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow-cyan" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow-amber" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#4ade80"/>
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#22d3ee"/>
+    </marker>
+    <marker id="arrow-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#c084fc"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#ffb000"/>
+    </marker>
+    <style>
+      .title { font: 700 15px "Cascadia Code", "JetBrains Mono", Consolas, monospace; fill: #f3f3f3; letter-spacing: 0.4px; }
+      .sec { font: 700 11px "Cascadia Code", "JetBrains Mono", Consolas, monospace; letter-spacing: 1.1px; text-transform: uppercase; }
+      .box-title { font: 700 13px "Cascadia Code", "JetBrains Mono", Consolas, monospace; fill: #f3f3f3; }
+      .box-sub { font: 400 11px "Cascadia Code", "JetBrains Mono", Consolas, monospace; fill: #a8a8b3; }
+      .pill { font: 700 10px "Cascadia Code", "JetBrains Mono", Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="958" height="438" rx="14" fill="url(#bg)" stroke="#24242c" stroke-width="1.5"/>
+
+  <!-- Subtle grid dots -->
+  <g fill="#ffffff0d">
+    <circle cx="40" cy="40" r="1"/><circle cx="120" cy="40" r="1"/><circle cx="200" cy="40" r="1"/><circle cx="280" cy="40" r="1"/>
+    <circle cx="360" cy="40" r="1"/><circle cx="440" cy="40" r="1"/><circle cx="520" cy="40" r="1"/><circle cx="600" cy="40" r="1"/>
+    <circle cx="680" cy="40" r="1"/><circle cx="760" cy="40" r="1"/><circle cx="840" cy="40" r="1"/><circle cx="920" cy="40" r="1"/>
+  </g>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">Yocto 6.0 „Wrynose” — od warstw do obrazów na dwie architektury</text>
+  <rect x="752" y="17" width="180" height="24" rx="12" fill="#141418" stroke="#22c55e" stroke-width="1"/>
+  <text x="842" y="33" text-anchor="middle" class="pill" fill="#4ade80">kas.yml + kas-qemuarm64.yml</text>
+
+  <!-- Column 1: LAYERS -->
+  <text x="28" y="72" class="sec" fill="#22d3ee">1. Warstwy (metadane)</text>
+
+  <rect x="28" y="84" width="212" height="62" rx="10" fill="#141419" stroke="#22d3ee" stroke-width="1.4" filter="url(#glow-cyan)"/>
+  <text x="42" y="108" class="box-title" fill="#67e8f9">openembedded-core</text>
+  <text x="42" y="126" class="box-sub">meta/ (priorytet 5, wrynose)</text>
+  <text x="42" y="140" class="box-sub">toolchain, systemd, klasy</text>
+
+  <rect x="28" y="160" width="212" height="62" rx="10" fill="#141419" stroke="#a855f7" stroke-width="1.4"/>
+  <text x="42" y="184" class="box-title" fill="#d8b4fe">meta-yocto</text>
+  <text x="42" y="202" class="box-sub">meta-poky, meta-yocto-bsp</text>
+  <text x="42" y="216" class="box-sub">DISTRO="poky", BSP</text>
+
+  <rect x="28" y="236" width="212" height="86" rx="10" fill="#111a14" stroke="#22c55e" stroke-width="2" filter="url(#glow-green)"/>
+  <text x="42" y="260" class="box-title" fill="#4ade80">meta-przestaw</text>
+  <text x="42" y="278" class="box-sub">priorytet 6 · wrynose</text>
+  <text x="42" y="295" class="box-sub">udp-listener_1.0.bb (C++20)</text>
+  <text x="42" y="311" class="box-sub">obrazy trading + .bbappend</text>
+
+  <!-- Column 2: BITBAKE + CACHE -->
+  <text x="292" y="72" class="sec" fill="#4ade80">2. Silnik budowania</text>
+
+  <rect x="292" y="108" width="196" height="148" rx="12" fill="#131618" stroke="#4ade80" stroke-width="1.8" filter="url(#glow-green)"/>
+  <text x="390" y="138" text-anchor="middle" class="box-title" fill="#4ade80">BitBake 2.18</text>
+  <line x1="312" y1="150" x2="468" y2="150" stroke="#22c55e44" stroke-width="1"/>
+  <text x="390" y="172" text-anchor="middle" class="box-sub">czyta .bb i .bbappend</text>
+  <text x="390" y="191" text-anchor="middle" class="box-sub">buduje narzędzia -native</text>
+  <text x="390" y="210" text-anchor="middle" class="box-sub">kompiluje dla MACHINE</text>
+  <text x="390" y="229" text-anchor="middle" class="box-sub">QA i kontrola licencji</text>
+
+  <!-- Shared Cache Box -->
+  <rect x="292" y="290" width="196" height="114" rx="10" fill="#1a150c" stroke="#ffb000" stroke-width="1.6" filter="url(#glow-amber)"/>
+  <text x="390" y="314" text-anchor="middle" class="box-title" fill="#ffb000">Wspólne cache</text>
+  <text x="308" y="336" class="box-sub" fill="#ffd27d">DL_DIR</text>
+  <text x="308" y="352" class="box-sub">archiwa i lustra Git</text>
+  <text x="308" y="374" class="box-sub" fill="#ffd27d">SSTATE_DIR</text>
+  <text x="308" y="390" class="box-sub">wyniki zadań i -native</text>
+
+  <!-- Column 3: PACKAGES -->
+  <text x="536" y="72" class="sec" fill="#c084fc">3. Pakiety</text>
+
+  <rect x="536" y="102" width="176" height="58" rx="9" fill="#141419" stroke="#4ade80" stroke-width="1.4"/>
+  <text x="550" y="125" class="box-title" fill="#86efac">udp-listener</text>
+  <text x="550" y="144" class="box-sub">/usr/bin + .service</text>
+
+  <rect x="536" y="172" width="176" height="58" rx="9" fill="#141419" stroke="#22d3ee" stroke-width="1.3"/>
+  <text x="550" y="195" class="box-title" fill="#67e8f9">pakiety quote-*</text>
+  <text x="550" y="214" class="box-sub">+ trading-common</text>
+
+  <rect x="536" y="242" width="176" height="58" rx="9" fill="#141419" stroke="#a855f7" stroke-width="1.3"/>
+  <text x="550" y="265" class="box-title" fill="#d8b4fe">udp-listener-dbg</text>
+  <text x="550" y="284" class="box-sub">symbole DWARF (GDB)</text>
+
+  <rect x="536" y="314" width="176" height="52" rx="9" fill="#141419" stroke="#ffb000" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="550" y="336" class="box-title" fill="#ffb000">license.manifest</text>
+  <text x="550" y="354" class="box-sub">+ SBOM SPDX 3.0</text>
+
+  <!-- Column 4: TARGET IMAGES -->
+  <text x="756" y="72" class="sec" fill="#22d3ee">4. Obrazy</text>
+
+  <rect x="756" y="102" width="176" height="114" rx="11" fill="#101a14" stroke="#22c55e" stroke-width="1.8" filter="url(#glow-green)"/>
+  <text x="770" y="128" class="box-title" fill="#4ade80">qemux86-64</text>
+  <text x="770" y="148" class="box-sub">trading-screen-image</text>
+  <text x="770" y="166" class="box-sub">trading-standalone-image</text>
+  <text x="770" y="184" class="box-sub">systemd + multicast.cfg</text>
+  <text x="770" y="203" class="pill" fill="#4ade80">runqemu nographic slirp</text>
+
+  <rect x="756" y="242" width="176" height="114" rx="11" fill="#0f181c" stroke="#22d3ee" stroke-width="1.8" filter="url(#glow-cyan)"/>
+  <text x="770" y="268" class="box-title" fill="#22d3ee">qemuarm64</text>
+  <text x="770" y="288" class="box-sub">te same dwa obrazy</text>
+  <text x="770" y="306" class="box-sub">ta sama meta-przestaw/</text>
+  <text x="770" y="324" class="box-sub">-native ze sstate</text>
+  <text x="770" y="343" class="pill" fill="#22d3ee">runqemu nographic slirp</text>
+
+  <!-- Arrows: Layers -> BitBake -->
+  <path d="M240,115 C266,115 266,150 290,150" fill="none" stroke="#22d3ee" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+  <path d="M240,191 L290,191" fill="none" stroke="#c084fc" stroke-width="1.6" marker-end="url(#arrow-violet)"/>
+  <path d="M240,278 C266,278 266,228 290,228" fill="none" stroke="#4ade80" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+
+  <!-- Arrow: BitBake <-> Shared Cache -->
+  <path d="M376,256 L376,288" fill="none" stroke="#ffb000" stroke-width="1.6" marker-end="url(#arrow-amber)"/>
+  <path d="M404,290 L404,258" fill="none" stroke="#ffb000" stroke-width="1.6" marker-end="url(#arrow-amber)"/>
+
+  <!-- Arrows: BitBake -> Packages -->
+  <path d="M488,155 C512,155 512,131 534,131" fill="none" stroke="#4ade80" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+  <path d="M488,185 C512,185 512,201 534,201" fill="none" stroke="#22d3ee" stroke-width="1.4" marker-end="url(#arrow-cyan)"/>
+  <path d="M488,215 C512,215 512,271 534,271" fill="none" stroke="#c084fc" stroke-width="1.4" marker-end="url(#arrow-violet)"/>
+  <path d="M488,238 C512,238 512,340 534,340" fill="none" stroke="#ffb000" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-amber)"/>
+
+  <!-- Arrows: udp-listener -> Images -->
+  <path d="M712,131 L754,131" fill="none" stroke="#4ade80" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <path d="M712,138 C734,138 734,282 754,282" fill="none" stroke="#22d3ee" stroke-width="1.8" marker-end="url(#arrow-cyan)"/>
+
+  <!-- Footer -->
+  <text x="28" y="422" class="box-sub">Porównanie z Buildrootem: BR2_EXTERNAL ≈ meta-przestaw · BR2_DL_DIR ≈ DL_DIR · SSTATE_DIR: wyniki całych zadań według sygnatur</text>
+</svg>

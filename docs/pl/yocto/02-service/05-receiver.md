@@ -1,13 +1,10 @@
 # M2.02. Receptura odbiornika C++
 
-BitBake nie wie, jak pobrać, zbudować i zainstalować `udp-listener`.
-Te informacje daje receptura.
+Zbudujemy pakiet `udp-listener` i sprawdzimy, jakie pliki do niego trafiły. Z receptury BitBake dowie się, skąd wziąć źródła, jak zbudować program i gdzie go zainstalować.
 
-`udp-listener` to program C++20 budowany przez CMake.
-Dołącza do grupy multicast `239.255.0.1` na porcie `5000`.
-Dla każdego datagramu wypisuje linię z nadawcą, długością i treścią.
+`udp-listener` to program w C++20, który budujemy za pomocą CMake. Odbiornik dołącza do grupy multicast `239.255.0.1` i nasłuchuje na porcie `5000`. Dla każdego datagramu wypisuje w jednym wierszu adres nadawcy, liczbę odczytanych bajtów i treść. Na tym etapie czyta najwyżej 2048 bajtów z jednego datagramu.
 
-Receptura `meta-przestaw/recipes-apps/udp-listener/udp-listener_1.0.bb` w repozytorium:
+Otwórz recepturę `meta-przestaw/recipes-apps/udp-listener/udp-listener_1.0.bb`. Zacznij od listy plików źródłowych i klas, z których korzysta receptura:
 
 ```bitbake
 SUMMARY = "UDP multicast packet logger service"
@@ -46,17 +43,16 @@ do_install:append() {
 
 | Element | Znaczenie |
 | --- | --- |
-| `udp-listener_1.0.bb` | Nazwa pliku daje nazwę pakietu (`PN`) i wersję (`PV`). |
-| `SRC_URI` | Źródła. `file://` oznacza pliki obok receptury, w `files/`. |
-| `S = "${UNPACKDIR}"` | Katalog źródeł. Pliki lokalne nie mają katalogu nadrzędnego, więc `S` to katalog rozpakowania. |
-| `inherit cmake` | Dodaje kroki `do_configure`, `do_compile` i `do_install` dla CMake. |
-| `inherit pkgconfig` | Dodaje `pkg-config` dla celu. Od 6.0 receptury, które wołają `pkg-config`, potrzebują tej klasy. |
-| `inherit systemd` | Włącza w pakiecie unit z `SYSTEMD_SERVICE`. |
+| `udp-listener_1.0.bb` | Z nazwy pliku BitBake odczytuje nazwę pakietu (`PN`) i wersję (`PV`). |
+| `SRC_URI` | Dla wpisów z `file://` BitBake szuka plików lokalnie. Tutaj znajdzie je w katalogu `files/` obok receptury. |
+| `S = "${UNPACKDIR}"` | Pliki źródłowe trafiają bezpośrednio do katalogu rozpakowania, więc to na niego wskazuje `S`. |
+| `inherit cmake` | Definiuje zadania `do_configure`, `do_compile` i `do_install` dla projektu CMake. |
+| `inherit pkgconfig` | Udostępnia `pkg-config` dla systemu docelowego. Od wersji 6.0 Yocto receptury wywołujące `pkg-config` wymagają tej klasy. |
+| `inherit systemd` | Włącza unit wskazany w `SYSTEMD_SERVICE`. |
 | `inherit useradd` | Tworzy użytkownika systemowego przy instalacji. Zobacz [lekcję M2.06](../02-service/09-users.md). |
-| `do_install:append` | Działa po `do_install` z klasy `cmake`. |
+| `do_install:append` | Po wykonaniu `do_install` z klasy `cmake` instaluje jeszcze plik unitu, jeśli dystrybucja korzysta z systemd. |
 
-`CMakeLists.txt` używa `GNUInstallDirs` i instaluje program do `${CMAKE_INSTALL_BINDIR}`.
-Klasa `cmake` przekazuje ścieżki Yocto, więc program trafia do `/usr/bin`.
+W `CMakeLists.txt` korzystamy z modułu `GNUInstallDirs`, więc zamiast wpisywać ścieżkę na stałe, podajemy `${CMAKE_INSTALL_BINDIR}`. Klasa `cmake` przekazuje do CMake ścieżki Yocto. W naszym obrazie program znajdzie się w `/usr/bin`.
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
@@ -80,9 +76,11 @@ endif()
 install(TARGETS udp-listener RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 ```
 
-![Zadania receptury: fetch, unpack, configure, compile, install, package](../img/yocto-recipe-pipeline.svg)
+![Zadania receptury: fetch, unpack, configure, compile, install, package](../img/yocto-recipe-pipeline-pl.svg)
 
-Prześledź drogę `main.cpp`. `do_fetch` odnajduje plik, a `do_unpack` umieszcza go w `${S}`. CMake generuje drzewo budowania w `${B}`. `do_install` instaluje program pod `${D}`, a nie w `/usr/bin` hosta. `do_package` przypisuje pliki do pakietów. Dopiero `do_rootfs` receptury obrazu składa z pakietów system plików, który uruchomisz.
+Prześledźmy, co dzieje się z `main.cpp`. Zadanie `do_fetch` odnajduje plik, a `do_unpack` umieszcza go w `${S}`. CMake przygotowuje do kompilacji osobny katalog `${B}`.
+
+Po kompilacji `do_install` instaluje program w drzewie katalogów pod `${D}`, a nie w `/usr/bin` na hoście. Następnie `do_package` przypisuje pliki do pakietów. Dopiero zadanie `do_rootfs` z receptury obrazu składa z tych pakietów system plików.
 
 Zbuduj samą recepturę:
 
@@ -92,8 +90,7 @@ kas shell kas.yml -c "bitbake udp-listener"
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake udp-listener" (last lines) -->
 
-Build kończy się bez linii `ERROR:`.
-Sprawdź pliki w pakiecie:
+Jeśli budowanie zakończyło się bez komunikatów `ERROR:`, sprawdź zawartość pakietu:
 
 ```bash
 kas shell kas.yml -c "oe-pkgdata-util list-pkg-files udp-listener"
@@ -101,9 +98,9 @@ kas shell kas.yml -c "oe-pkgdata-util list-pkg-files udp-listener"
 
 <!-- OUTPUT: kas shell kas.yml -c "oe-pkgdata-util list-pkg-files udp-listener" -->
 
-Lista zawiera `/usr/bin/udp-listener` i `udp-listener.service` w katalogu unitów systemd.
+Na liście odszukaj program `/usr/bin/udp-listener` oraz plik `udp-listener.service` w katalogu unitów systemd.
 
-Znajdź katalog roboczy i logi zadań:
+Żeby sprawdzić, jak przebiegła kompilacja, odczytaj ścieżkę do katalogu roboczego receptury:
 
 ```bash
 kas shell kas.yml -c "bitbake-getvar -r udp-listener --value WORKDIR"
@@ -111,11 +108,13 @@ kas shell kas.yml -c "bitbake-getvar -r udp-listener --value WORKDIR"
 
 <!-- OUTPUT: kas shell kas.yml -c "bitbake-getvar -r udp-listener --value WORKDIR" -->
 
-Pliki `temp/log.do_compile` i `temp/run.do_compile` w tym katalogu pokazują dokładne polecenia kompilacji.
+W tym katalogu znajdziesz log `temp/log.do_compile` i skrypt `temp/run.do_compile`. Zajrzyj do nich, żeby zobaczyć, jakie polecenia wykonał BitBake.
+
+Wróćmy jeszcze na początek receptury: oprócz nazwy licencji jest tam suma kontrolna jej tekstu. W następnej lekcji zobaczymy, po co BitBake potrzebuje obu.
 
 **Buildroot (pomiń w Yocto)**
 
-`buildroot-external/package/udp-listener/udp-listener.mk` buduje ten sam katalog `files/`:
+W Buildroocie plik `buildroot-external/package/udp-listener/udp-listener.mk` wskazuje ten sam katalog ze źródłami `files/`:
 
 ```make
 UDP_LISTENER_VERSION = 1.0
@@ -143,9 +142,7 @@ endef
 $(eval $(cmake-package))
 ```
 
-`$(eval $(cmake-package))` pełni rolę `inherit cmake`.
-Buildroot instaluje pliki wprost do jednego wspólnego katalogu `output/target/`.
-Yocto instaluje każdą recepturę do osobnego `${D}`, a potem dzieli pliki na pakiety.
+`$(eval $(cmake-package))` pełni rolę `inherit cmake`. Różnica pojawia się przy instalacji: Buildroot umieszcza pliki we wspólnym katalogu `output/target/`, a Yocto przeznacza dla każdej receptury osobny katalog `${D}` i dopiero potem dzieli pliki na pakiety.
 
 ---
 

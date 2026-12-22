@@ -1,11 +1,10 @@
 # M2.06. Usługi bez roota
 
-Odbiornik przetwarza dane z sieci. Nie potrzebuje do tego uprawnień roota.
-Obraz potrzebuje też konta, na które człowiek loguje się bez roota.
-
-Repozytorium tworzy użytkowników na dwa sposoby.
+Odbiornik nie potrzebuje uprawnień roota do przetwarzania danych z sieci. Sprawdzimy, czy rzeczywiście działa na osobnym koncie. Zobaczymy też, czym konto usługi różni się od konta, na które loguje się operator.
 
 ## Użytkownik systemowy z receptury (klasa `useradd`)
+
+Konto odbiornika ma powstać przy instalacji pakietu, więc opisujemy je w recepturze programu:
 
 ```bitbake
 inherit useradd
@@ -14,12 +13,11 @@ USERADD_PACKAGES = "${PN}"
 USERADD_PARAM:${PN} = "--system --no-create-home --shell /sbin/nologin --user-group udp-listener"
 ```
 
-Użytkownik i grupa `udp-listener` istnieją w obrazie, zanim usługa wystartuje.
-Unit uruchamia program jako ten użytkownik przez `User=` i `Group=`.
+Zanim usługa wystartuje, w obrazie są już użytkownik i grupa `udp-listener`. Ustawienia `User=` i `Group=` w unicie wskazują systemd, z czyimi uprawnieniami uruchomić program.
 
 ## Użytkownik do logowania z obrazu (klasa `extrausers`)
 
-`przestaw-image.bb` tworzy użytkownika `operator`:
+Konto do logowania nie jest związane z pakietem odbiornika. Dlatego to receptura obrazu `przestaw-image.bb` tworzy użytkownika `operator`:
 
 ```bitbake
 inherit core-image extrausers
@@ -29,28 +27,23 @@ EXTRA_USERS_PARAMS = " \
 "
 ```
 
-Hasło użytkownika `operator` jest zablokowane.
-Komentarz w recepturze obrazu pokazuje, jak ustawić skrót hasła przez `usermod -p`.
+Hasło użytkownika `operator` jest domyślnie zablokowane. W komentarzu w recepturze obrazu znajdziesz przykład ustawienia skrótu hasła za pomocą `usermod -p`.
 
-Grupa `operator` już istnieje w systemie. Opcja `-g users` wybiera grupę podstawową zamiast tworzyć grupę o nazwie konta.
+Grupa `operator` już istnieje w systemie. Żeby nie tworzyć kolejnej grupy o tej samej nazwie, opcją `-g users` wskazujemy istniejącą grupę podstawową.
 
 ## Użytkownik dynamiczny z systemd
 
-Nowe usługi z rozdziałów M3.01 i M3.02 używają `DynamicUser=yes`.
-systemd przydziela identyfikator użytkownika przy starcie usługi i zwalnia go po jej zatrzymaniu.
-Żadna receptura nie musi tworzyć tego użytkownika.
-`DynamicUser=yes` montuje też większość systemu plików w trybie tylko do odczytu dla tej usługi.
-`ReadWritePaths=` ponownie otwiera wybrane ścieżki do zapisu.
+Usługa nie zawsze potrzebuje stałego konta. W lekcjach M3.01 i M3.02 ustawimy w unitach `DynamicUser=yes`. Wtedy systemd przydzieli identyfikator użytkownika przy uruchomieniu usługi i zwolni go po jej zatrzymaniu. Nie musimy więc tworzyć konta w recepturze.
+
+Przy `DynamicUser=yes` większość systemu plików jest dla usługi tylko do odczytu. Za pomocą `ReadWritePaths=` możemy zezwolić jej na zapis pod wybranymi ścieżkami.
 
 ## Wspólna grupa dla FIFO
 
-FIFO z [lekcji M3.01](../03-product/10-fifo.md) należy do grupy `trading`.
-Usługi zapisujące dołączają do niej przez `SupplementaryGroups=trading`.
-`operator` dołącza przez `EXTRA_USERS_PARAMS`.
+W następnym module kilka kont będzie potrzebowało dostępu do tego samego potoku nazwanego. FIFO z [lekcji M3.01](../03-product/10-fifo.md) należy do grupy `trading`. Usługi zapisujące do potoku dołączamy do tej grupy przez `SupplementaryGroups=trading`, a konto `operator` przez `EXTRA_USERS_PARAMS`.
 
-Tryb `0750` pozwala grupie wejść do katalogu, ale nie podmienić potoku. Przy `0660` **każdy** członek grupy może czytać i pisać, również `operator`. Ten układ zakłada zaufanego operatora.
+Uprawnienia katalogu `0750` pozwalają członkom grupy wejść do niego, ale nie podmienić potoku. Sam potok ma uprawnienia `0660`, więc **każdy** członek grupy może z niego czytać i do niego pisać, również `operator`. Taki układ zakłada, że ufamy operatorowi.
 
-Sprawdź użytkowników w działającym `przestaw-image`:
+Wróć do obrazu `przestaw-image` z M2 i sprawdź w QEMU oba konta:
 
 ```text
 # id udp-listener
@@ -59,20 +52,19 @@ Sprawdź użytkowników w działającym `przestaw-image`:
 
 <!-- OUTPUT: id udp-listener; id operator (guest) -->
 
-`udp-listener` działa jako użytkownik `udp-listener`, a nie jako `root`.
+Pierwsze polecenie pokaże identyfikator i grupy użytkownika `udp-listener`, a drugie te same dane dla operatora. Samo istnienie konta `udp-listener` nie dowodzi jeszcze, że proces działa na tym koncie, a nie jako `root`.
 
-W QEMU porównaj UID procesu z UID konta:
+Porównaj więc w QEMU identyfikator użytkownika (UID) procesu z UID konta usługi:
 
-```bash
-pid=$(systemctl show -p MainPID --value udp-listener) && test "$pid" -gt 0 && grep '^Uid:' "/proc/$pid/status" && id -u udp-listener
+```text
+# pid=$(systemctl show -p MainPID --value udp-listener) && test "$pid" -gt 0 && grep '^Uid:' "/proc/$pid/status" && id -u udp-listener
 ```
 
-Efektywny UID (druga liczba) odpowiada kontu usługi i nie jest zerem.
+Druga liczba w wierszu z danymi procesu to efektywny UID. Powinna być różna od zera i zgadzać się z wynikiem ostatniego polecenia. W zadaniu końcowym powtórzysz tę kontrolę zaraz po rozruchu.
 
 **Buildroot (pomiń w Yocto)**
 
-Pakiety tworzą użytkowników w `<PKG>_USERS`, jak w [lekcji M2.02](../02-service/05-receiver.md).
-Konta do logowania zdefiniuj w pliku `buildroot-external/board/przestaw/users_table.txt`:
+Konta usług definiujemy w pakietach za pomocą `<PKG>_USERS`, jak w [lekcji M2.02](../02-service/05-receiver.md). Konta do logowania opisuje plik `buildroot-external/board/przestaw/users_table.txt`:
 
 ```text
 operator -1 operator -1 * /home/operator /bin/sh - Operator account

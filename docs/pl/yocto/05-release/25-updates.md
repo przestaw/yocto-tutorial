@@ -1,8 +1,10 @@
 # M5.09. Aktualizacja `udp-listener` bez ponownego budowania obrazu
 
-Zachowaj `lab.pem` z [M3.02](../03-product/11-https.md). BitBake parsuje recepturę kolektora także dla obrazu offline.
+Zaktualizujemy odbiornik w działającym systemie, instalując tylko jeden pakiet. Po wpisach w dzienniku poznamy, czy działa już nowa wersja, a na ekranie sprawdzimy, czy nadal docierają notowania.
 
-Na gałęzi `master` znajdziesz [pliki do M5.09](https://github.com/przestaw/yocto-tutorial/tree/m5-1-updates). Najpierw zapisz zmiany z lekcji M5.01 na własnej gałęzi. Polecenia wykonuj w katalogu głównym repozytorium.
+Zachowaj `lab.pem` z [M3.02](../03-product/11-https.md), bo BitBake parsuje recepturę kolektora także dla obrazu offline.
+
+Zapisz zmiany z lekcji M5.01 w commicie na własnej gałęzi. Gdy drzewo robocze będzie czyste, przejdź w katalogu głównym repozytorium do tagu z [plikami do M5.09](https://github.com/przestaw/yocto-tutorial/tree/m5-1-updates):
 
 ```bash
 git status --short
@@ -11,7 +13,7 @@ git switch --detach m5-1-updates
 
 ## 1. Przygotuj obraz z menedżerem pakietów
 
-W M5 sprawdzaliśmy obraz standalone z blokadą konta root. Teraz potrzebujemy zapisywalnego obrazu **screen** dla `qemux86-64`, bez `prod.yml` i `read-only.yml`. W pierwotnej konfiguracji ekranu nie włączyliśmy bazy pakietów. Zbuduj obraz bazowy raz. Jeśli masz już obraz z poniższymi ustawieniami, możesz go użyć.
+W M5 sprawdzaliśmy obraz samodzielny z zablokowanym hasłem roota. Teraz potrzebujemy wariantu **screen** dla `qemux86-64` z zapisywalnym systemem plików, bez `prod.yml` i `read-only.yml`. W pierwotnej konfiguracji ekranu nie włączyliśmy bazy pakietów, więc najpierw musimy przygotować obraz bazowy. Wystarczy zbudować go raz. Jeśli masz już obraz z poniższymi ustawieniami, możesz go użyć.
 
 ```bash
 export KAS_BUILD_DIR="$PWD/build-m51"
@@ -30,7 +32,7 @@ update="$base:kas/updates-r1.yml"
 kas build --target udp-listener "$update"
 ```
 
-BitBake może zbudować zależności i utworzyć pakiety dodatkowe. Nie musi ponownie składać systemu plików. Wybierz tylko pakiet z programem dla architektury z tego buildu i skopiuj go do nowego katalogu:
+BitBake może zbudować zależności i utworzyć dodatkowe pakiety, ale nie musi ponownie składać systemu plików. Skopiuj do nowego katalogu tylko pakiet z programem dla wybranej architektury:
 
 ```bash
 kas shell "$update" -c '
@@ -51,54 +53,55 @@ kas shell "$base" -c "runqemu qemux86-64 trading-screen-image nographic slirp sn
 
 ## 3. Sprawdź stan początkowy i zainstaluj jeden plik
 
-Na konsoli gościa zaloguj się jako `root`. Sprawdź, czy masz wersję `1.0-r0` i świeże wpisy o datagramach bez `listener-r1`. Zapisz sumę kontrolną listy nazw i wersji pozostałych pakietów.
+W QEMU zaloguj się jako `root`. Sprawdź, czy masz wersję `1.0-r0` i czy w najnowszych wpisach o datagramach nie ma jeszcze znacznika `listener-r1`. Żeby po aktualizacji wykryć ewentualne zmiany wśród pozostałych pakietów, zapisz sumę kontrolną listy ich nazw i wersji.
 
-```bash
-opkg status udp-listener
-journalctl -b -u udp-listener -n 10 --no-pager
-others() { opkg list-installed | grep -v '^udp-listener ' | sort | sha256sum; }
-others > /run/others.before
+```text
+# opkg status udp-listener
+# journalctl -b -u udp-listener -n 10 --no-pager
+# others() { opkg list-installed | grep -v '^udp-listener ' | sort | sha256sum; }
+# others > /run/others.before
 ```
 
-W drugim terminalu **hosta** udostępnij tylko przygotowany plik, nie całe repozytorium:
+W drugim terminalu **hosta** przejdź do katalogu głównego repozytorium i udostępnij tylko przygotowany plik, nie całe repozytorium:
 
 ```bash
 python3 -m http.server 8080 --bind 127.0.0.1 --directory build-m51/public-ipk
 ```
 
-W **gościu** pod adresem `10.0.2.2` masz przez SLIRP dostęp do interfejsu zwrotnego hosta:
+Wróć do **QEMU**. Dzięki SLIRP pod adresem `10.0.2.2` masz dostęp do interfejsu zwrotnego hosta. Pobierz pakiet i oblicz jego sumę kontrolną:
 
-```bash
-curl -fS http://10.0.2.2:8080/listener.ipk -o /run/listener.ipk &&
-sha256sum /run/listener.ipk
+```text
+# curl -fS http://10.0.2.2:8080/listener.ipk -o /run/listener.ipk && sha256sum /run/listener.ipk
 ```
 
-Jeśli pobieranie się nie powiodło lub suma różni się od tej na hoście, przerwij ćwiczenie. Wszystkie zależności są już zainstalowane, więc wystarczy lokalny plik. Nie potrzebujesz indeksu repozytorium pakietów ani aktualizacji całego systemu.
+Jeśli pobieranie się nie powiodło lub suma różni się od tej na hoście, przerwij ćwiczenie. Jeśli sumy są zgodne, zainstaluj pobrany pakiet i uruchom odbiornik ponownie. Wszystkie zależności są już w systemie, więc nie potrzebujesz indeksu repozytorium pakietów ani aktualizacji całego systemu.
 
-```bash
-opkg install /run/listener.ipk &&
-systemctl restart udp-listener
+```text
+# opkg install /run/listener.ipk && systemctl restart udp-listener
 ```
 
 ## 4. Sprawdź aktualizację i uruchom system ponownie
 
-Poczekaj na kolejne datagramy. W tej samej powłoce gościa wykonaj:
+Poczekaj na kolejne datagramy. W tej samej powłoce w QEMU sprawdź wersję pakietu, porównaj sumy kontrolne i obejrzyj notowania:
 
-```bash
-opkg status udp-listener
-others
-cat /run/others.before
-systemctl is-active udp-listener
-journalctl -b -u udp-listener -n 20 --no-pager | grep 'listener-r1 from='
-su - operator -c quote-screen
+```text
+# opkg status udp-listener
+# others
+# cat /run/others.before
+# systemctl is-active udp-listener
+# journalctl -b -u udp-listener -n 20 --no-pager | grep 'listener-r1 from='
+# su - operator -c quote-screen
 ```
 
-Sprawdź, czy zainstalowana jest wersja `1.0-r1`, sumy dla pozostałych pakietów są identyczne, odbiornik działa, w dzienniku widać oznaczone datagramy, a ceny `AAA`, `BBB` i `CCC` się zmieniają. Wyjdź z ekranu przez Ctrl-C. Zatrzymaj serwer HTTP przez Ctrl-C w jego terminalu, a w gościu wykonaj `poweroff`. Ponownie uruchom gościa tym samym poleceniem `runqemu` i sprawdź `opkg status udp-listener`. Tryb `snapshot` odrzucił aktualizację, więc w obrazie bazowym nadal ma być `1.0-r0`. Wyłącz gościa.
+Zainstalowana powinna być wersja `1.0-r1`, a sumy dla pozostałych pakietów powinny być identyczne. Sprawdź, czy odbiornik działa i czy w dzienniku pojawiły się wpisy z nowym znacznikiem. Na ekranie powinny się zmieniać ceny `AAA`, `BBB` i `CCC`.
 
-- Brakuje `opkg` albo wpisu o zainstalowanym odbiorniku? Sprawdź konfigurację obrazu bazowego. Samo zbudowanie IPK nie doda bazy do działającego gościa.
-- Jeśli `opkg` zgłasza brak zależności lub złą architekturę, sprawdź katalog buildu i maszynę. Nie wymuszaj instalacji. Jeśli nie docierają datagramy, sprawdź trasę multicast i generator jak w [lekcji M3.03](../03-product/12-images.md).
+Wyjdź z ekranu przez Ctrl-C. W terminalu serwera HTTP naciśnij Ctrl-C, a w QEMU wykonaj `poweroff`. Uruchom system ponownie tym samym poleceniem `runqemu` i sprawdź wynik `opkg status udp-listener`. W trybie `snapshot` QEMU odrzuca zmiany po wyłączeniu maszyny, więc znów zobaczysz wersję `1.0-r0`. Wyłącz maszynę.
 
-Manifest obrazu i SBOM nadal opisują wersję bazową. W ćwiczeniu przesyłamy niepodpisany pakiet przez HTTP i korzystamy z [migawki QEMU](https://docs.yoctoproject.org/6.0/dev-manual/qemu.html). To nie zapewnia weryfikacji pochodzenia pakietu ani wycofania aktualizacji na produkcji.
+- Jeśli brakuje `opkg` albo wpisu o zainstalowanym odbiorniku, sprawdź konfigurację obrazu bazowego. Samo zbudowanie IPK nie doda bazy do działającego systemu.
+- Jeśli `opkg` zgłasza brak zależności lub niewłaściwą architekturę, sprawdź katalog budowania i wybraną maszynę. Nie wymuszaj instalacji.
+- Jeśli nie docierają datagramy, sprawdź trasę multicast i generator jak w [lekcji M3.03](../03-product/12-images.md).
+
+Manifest obrazu i SBOM nadal opisują wersję bazową. W ćwiczeniu przesyłamy niepodpisany pakiet przez HTTP i korzystamy z [migawki QEMU](https://docs.yoctoproject.org/6.0/dev-manual/qemu.html). Porównanie sum nie potwierdza pochodzenia pakietu, a migawka nie zastępuje mechanizmu wycofywania aktualizacji w systemie produkcyjnym.
 
 [Typowe błędy](21-errors.md)
 
@@ -114,7 +117,7 @@ Manifest obrazu i SBOM nadal opisują wersję bazową. W ćwiczeniu przesyłamy 
 
 ??? question "Czego dowodzi znacznik w dzienniku, a czego nie potwierdzi opkg status?"
 
-    Działający odbiornik wykonał zmieniony kod po odebraniu datagramu. Osobno na ekranie sprawdzasz, czy przez FIFO nadal płyną poprawne notowania.
+    Stan pakietu mówi, którą wersję zainstalowano. Dopiero znacznik potwierdza, że działający odbiornik wykonał zmieniony kod po odebraniu datagramu. Na ekranie sprawdzasz osobno, czy przez FIFO nadal płyną poprawne notowania.
 
 ---
 

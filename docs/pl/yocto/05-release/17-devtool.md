@@ -1,19 +1,23 @@
-# M5.01. `devtool`: edycja, build i wdrożenie
+# M5.01. `devtool`: edycja, budowanie i próba w QEMU
 
-Zacznij od czystej wersji M5. Zachowaj certyfikat z laboratorium. Ustawienia produkcyjne obowiązują dopiero po dodaniu `kas/prod.yml`.
+Zmienimy komunikat startowy odbiornika, żeby po uruchomieniu obrazu w QEMU rozpoznać w dzienniku nową wersję programu.
+
+Zacznij od wersji M5 bez lokalnych zmian, ale zachowaj certyfikat z laboratorium. Ustawienia produkcyjne obowiązują dopiero po dołączeniu `kas/prod.yml` do konfiguracji.
 
 ```bash
 git status --short
 git switch -c lab-m5 m5-release
 ```
 
-![Przepływ pracy z devtool i SDK](../img/yocto-devtool-sdk.svg)
+![Przepływ pracy z devtool i SDK](../img/yocto-devtool-sdk-pl.svg)
 
-Zmień tylko komunikat startowy. Jak rozpoznać, który program się uruchomił? Pracuj w jednej powłoce kas, żeby kas nie odtworzył `bblayers.conf` między poleceniami. Zacznij od zapisywalnego obrazu offline.
+Wybierz wariant offline z zapisywalnym systemem plików. Do końca ćwiczenia pracuj w jednej powłoce kas, żeby kas nie odtworzył `bblayers.conf` między poleceniami.
 
 ```bash
 kas shell kas.yml:kas/trading-screen.yml
 ```
+
+W tej powłoce przygotuj roboczą kopię źródeł odbiornika i znajdź w niej plik z funkcją główną.
 
 ```bash
 devtool modify udp-listener
@@ -21,9 +25,9 @@ devtool status
 find workspace/sources/udp-listener -name main.cpp
 ```
 
-Jeśli katalog roboczy jest inny, użyj ścieżki z `devtool status`. Przed edycją znajdź tam `main.cpp`.
+Jeśli katalog roboczy jest inny, użyj ścieżki z `devtool status` i tam poszukaj `main.cpp`.
 
-W kopii `main.cpp` w workspace zamień `udp-listener: listening on ` na `udp-listener: lab build listening on `. Zostaw adres i port. Zbuduj zmieniony pakiet, a następnie obraz z tym pakietem.
+W roboczej kopii `main.cpp` zamień `udp-listener: listening on ` na `udp-listener: lab build listening on `. Adres i port zostaw bez zmian. Zbuduj najpierw pakiet, a potem obraz z tym pakietem i uruchom go w QEMU.
 
 ```bash
 devtool build udp-listener
@@ -42,7 +46,7 @@ Przed wyłączeniem maszyny odszukaj zmieniony komunikat w dzienniku bieżącego
 
 <!-- OUTPUT: journalctl -b -u udp-listener | grep 'lab build' -->
 
-Po powrocie do tej samej powłoki sprawdź różnice przed przeniesieniem zmiany. Jeśli to tylko próba, zamiast commita i `finish` wykonaj `devtool reset udp-listener`.
+Jeśli w dzienniku widzisz nowy komunikat, wiesz już, że uruchomił się zmieniony odbiornik. Po powrocie do powłoki kas sprawdź różnice. Żeby przenieść zmianę do warstwy, zrób commit i wykonaj `finish`. Jeśli to tylko próba, zamiast tych dwóch kroków wykonaj `devtool reset udp-listener`.
 
 ```bash
 git -C workspace/sources/udp-listener diff
@@ -52,6 +56,8 @@ devtool status
 git -C ../meta-przestaw status --short
 exit
 ```
+
+Na koniec sprawdź, czy odbiornik zniknął z listy projektów roboczych i jakie zmiany Git widzi w warstwie. W następnej lekcji zbudujemy aplikację poza BitBake.
 
 ---
 

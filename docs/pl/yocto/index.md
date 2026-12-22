@@ -1,10 +1,12 @@
 # Yocto dla programisty C++: terminal notowań
 
-Zbudujesz terminal notowań z Linuksem na x86-64 i ARM64. Jeden obraz odbiera multicast UDP, drugi pobiera notowania przez HTTPS. Oba korzystają z tego samego ekranu w Pythonie. Każdy moduł kończy się ćwiczeniem w QEMU.
+Za pomocą Yocto zbudujemy dwie wersje terminala notowań z Linuksem. W jednej program w C++ odbiera notowania przez multicast UDP, w drugiej pobiera je przez HTTPS. W obu wersjach ceny wyświetla ten sam program w Pythonie.
+
+Zaczniemy od minimalnego systemu na x86-64, a kiedy terminal już zadziała, zbudujemy oba obrazy również na ARM64. Każdy moduł kończy się ćwiczeniem w QEMU.
 
 ## Wymagania
 
-Potrzebujesz znajomości C++20, powłoki Linuksa i Gita oraz Ubuntu 24.04 lub 26.04. Nie musisz znać Yocto. Przed pierwszym buildem sprawdź [wymagania hosta](01-foundations/01-host.md).
+Zakładamy, że znasz C++20, powłokę Linuksa i Gita. Yocto poznamy od podstaw. Do budowania obrazów użyjemy Ubuntu 24.04 lub 26.04. Zanim zbudujesz pierwszy obraz, sprawdź [wymagania hosta](01-foundations/01-host.md).
 
 [przestaw/yocto-tutorial](https://github.com/przestaw/yocto-tutorial/tree/master) · [Zacznij od lekcji M1.01](01-foundations/00-quotes.md)
 
